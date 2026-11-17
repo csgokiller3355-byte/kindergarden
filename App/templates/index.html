@@ -184,6 +184,15 @@
                         <button type="submit" class="btn-primary w-full py-3 bg-indigo-600 text-white font-medium rounded-xl shadow-lg shadow-indigo-100 transition">
                             <span data-i18n="submit_button">Войти</span>
                         </button>
+
+                        <div class="relative my-4">
+                            <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-200"></div></div>
+                            <div class="relative flex justify-center text-xs"><span class="px-2 bg-white text-gray-400">или</span></div>
+                        </div>
+
+                        <a href="{% url 'guest_login' %}" class="block w-full py-3 text-center text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition border border-gray-200">
+                            👁 Войти без аккаунта
+                        </a>
                     </form>
                 </div>
 

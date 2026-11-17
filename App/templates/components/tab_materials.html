@@ -2,21 +2,44 @@
 <link rel="stylesheet" href="{% static 'css/tab_materials.css' %}">
 
 <div class="tab-pane" id="materials">
-    <h2>Материалы заданий и лекции</h2>
-    <div class="materials-grid">
-        <div class="material-item">
-            <div>
-                <h4>Архитектура Django и PostgreSQL</h4>
-                <p>Добавлено преподавателем • PDF, 14 МБ</p>
-            </div>
-            <button class="btn-sm">Скачать</button>
-        </div>
-        <div class="material-item">
-            <div>
-                <h4>Стартовый шаблон бота (Aiogram + Neon)</h4>
-                <p>Шаблон кода • ZIP</p>
-            </div>
-            <button class="btn-sm">Скачать</button>
-        </div>
+    <div class="mb-6">
+        <h2 class="text-2xl font-bold" style="color: var(--text-heading);">Материалы заданий и лекции</h2>
+        <p class="text-sm mt-1" style="color: var(--text-muted);">Все учебные материалы и ресурсы в одном месте.</p>
     </div>
+
+    {% if materials %}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {% for material in materials %}
+        <div class="flex items-center justify-between p-4 rounded-xl border transition hover:shadow-md" style="background-color: var(--bg-card); border-color: var(--border-card);">
+            <div class="flex items-center gap-4">
+                <div class="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center text-2xl" style="background: linear-gradient(135deg, #1e1b4b, #312e81);">
+                    📄
+                </div>
+                <div>
+                    <h4 class="font-bold text-sm" style="color: var(--text-heading);">{{ material.title }}</h4>
+                    <p class="text-xs mt-0.5" style="color: var(--text-muted);">
+                        {% if material.file_id %}Google Drive • {% endif %}
+                        Добавлено {{ material.uploaded_at|date:"d M Y" }}
+                    </p>
+                </div>
+            </div>
+            {% if material.file_url %}
+            <a href="{{ material.file_url }}" target="_blank" rel="noopener noreferrer" class="flex-shrink-0 px-4 py-2 rounded-lg text-sm font-semibold transition hover:opacity-90" style="background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white;">
+                Открыть
+            </a>
+            {% else %}
+            <span class="flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium" style="background-color: var(--bg-pill); color: var(--text-muted);">
+                Нет ссылки
+            </span>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-16 rounded-2xl border" style="background-color: var(--bg-card); border-color: var(--border-card);">
+        <div class="text-5xl mb-4">📚</div>
+        <h3 class="text-lg font-bold mb-2" style="color: var(--text-heading);">Материалов пока нет</h3>
+        <p class="text-sm" style="color: var(--text-muted);">Учебные материалы появятся здесь после загрузки преподавателем.</p>
+    </div>
+    {% endif %}
 </div>

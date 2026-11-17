@@ -130,13 +130,24 @@ USE_TZ = True
 STATIC_URL = 'static/'
 
 STATICFILES_DIRS = [
-
+    BASE_DIR / 'home' / 'static',
 ]
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-# Настройка WhiteNoise для сжатия и раздачи статики на продакшене
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+# Use Manifest storage only in production; in development use simple storage
+# so that {% static %} tags resolve to the original file paths without hashing.
+if DEBUG:
+    DEFAULT_FILE_STORAGE = 'django.core.files.storage.FileSystemStorage'
+    STATICFILES_STORAGE = 'django.contrib.staticfiles.storage.StaticFilesStorage'
+else:
+    # Настройка WhiteNoise для сжатия и раздачи статики на продакшене
+    STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+
+
+# Media files (user uploads)
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 
 # Email

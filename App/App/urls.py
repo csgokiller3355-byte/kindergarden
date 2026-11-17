@@ -16,6 +16,8 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from django.conf import settings
+from django.conf.urls.static import static
 from home import views
 
 urlpatterns = [
@@ -61,4 +63,46 @@ urlpatterns = [
     # Public mini-games gallery endpoints
     path('public-games/', views.get_public_games, name='get_public_games'),
     path('load-public-game/', views.load_public_game, name='load_public_game'),
+    # Shop endpoints
+    path('buy-shop-item/', views.buy_shop_item, name='buy_shop_item'),
+    # Content Management endpoints (Admin Panel)
+    path('admin-panel/list-materials/', views.admin_list_materials, name='admin_list_materials'),
+    path('admin-panel/create-material/', views.admin_create_material, name='admin_create_material'),
+    path('admin-panel/update-material/', views.admin_update_material, name='admin_update_material'),
+    path('admin-panel/delete-material/', views.admin_delete_material, name='admin_delete_material'),
+    path('admin-panel/list-homeworks/', views.admin_list_homeworks, name='admin_list_homeworks'),
+    path('admin-panel/create-homework/', views.admin_create_homework, name='admin_create_homework'),
+    path('admin-panel/update-homework/', views.admin_update_homework, name='admin_update_homework'),
+    path('admin-panel/delete-homework/', views.admin_delete_homework, name='admin_delete_homework'),
+    # Teacher Dashboard
+    path('teacher/dashboard/', views.teacher_dashboard_view, name='teacher_dashboard'),
+    path('teacher/mark-attendance/', views.teacher_mark_attendance, name='teacher_mark_attendance'),
+    path('teacher/answer-question/', views.teacher_answer_question, name='teacher_answer_question'),
+    path('teacher/attendance/', views.teacher_get_attendance, name='teacher_get_attendance'),
+    path('teacher/homeworks/', views.teacher_list_homeworks, name='teacher_list_homeworks'),
+    path('teacher/create-homework/', views.teacher_create_homework, name='teacher_create_homework'),
+    path('teacher/delete-homework/', views.teacher_delete_homework, name='teacher_delete_homework'),
+    # Admin Panel — Users & Classes Management
+    path('admin-panel/list-users/', views.admin_list_users, name='admin_list_users'),
+    path('admin-panel/create-user/', views.admin_create_user, name='admin_create_user'),
+    path('admin-panel/delete-user/', views.admin_delete_user, name='admin_delete_user'),
+    path('admin-panel/list-classes/', views.admin_list_classes, name='admin_list_classes'),
+    path('admin-panel/create-class/', views.admin_create_class, name='admin_create_class'),
+    path('admin-panel/update-class/', views.admin_update_class, name='admin_update_class'),
+    path('admin-panel/delete-class/', views.admin_delete_class, name='admin_delete_class'),
+    # Guest Mode
+    path('guest-login/', views.guest_login, name='guest_login'),
+    # Test View
+    path('test-view/student/', views.test_view_student, name='test_view_student'),
+    path('test-view/teacher/', views.test_view_teacher, name='test_view_teacher'),
+    # Chat Endpoints
+    path('chat/send/', views.chat_send_message, name='chat_send_message'),
+    path('chat/load/', views.chat_load_messages, name='chat_load_messages'),
+    path('chat/unread/', views.chat_unread_count, name='chat_unread_count'),
+    path('chat/reply/', views.chat_reply_message, name='chat_reply_message'),
 ]
+
+# Serve static and media files during local development
+if settings.DEBUG:
+    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

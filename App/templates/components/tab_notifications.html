@@ -1,14 +1,161 @@
 {% load static %}
-<link rel="stylesheet" href="{% static 'css/tab_notifications.css' %}">
-<script type="module" src="{% static 'js/dashboard-f/notifications.js' %}"></script>
 
+<!-- CHAT TAB -->
 <div class="tab-pane" id="notifications">
-    <h2>Уведомления</h2>
-    <p>Здесь вы увидите ответы от администратора на ваши обращения в поддержку.</p>
-
-    <div id="notifications-list" style="margin-top: 20px;">
-        <div class="card" style="opacity: 0.6;">
-            <p>Загрузка уведомлений...</p>
+    <div class="h-full flex flex-col">
+        <!-- Header -->
+        <div class="mb-4">
+            <h2 class="text-2xl font-bold text-white">Чаты</h2>
+            <p class="text-sm text-gray-400 mt-1">Общайтесь с поддержкой и учителем</p>
         </div>
+
+        <!-- Room Selector -->
+        <div class="flex gap-2 mb-4">
+            <button onclick="switchChatRoom('support')" class="chat-room-btn active px-4 py-2 text-sm rounded-lg font-medium bg-indigo-600 text-white" data-room="support">
+                💬 Поддержка
+            </button>
+            {% if user.is_authenticated and user.role == 'student' %}
+            <button onclick="switchChatRoom('teacher')" class="chat-room-btn px-4 py-2 text-sm rounded-lg font-medium bg-gray-800 text-gray-400 hover:text-white" data-room="teacher">
+                👨‍🏫 Учитель
+            </button>
+            {% endif %}
+        </div>
+
+        <!-- Messages Area -->
+        <div id="chatMessages" class="flex-1 overflow-y-auto space-y-3 p-4 bg-gray-900/40 rounded-xl border border-white/10 mb-4" style="max-height: 500px; min-height: 300px;">
+            <div class="text-center py-8 text-gray-500">
+                Загрузка сообщений...
+            </div>
+        </div>
+
+        <!-- Message Input -->
+        {% if not is_guest %}
+        <div class="flex gap-2">
+            <input type="text" id="chatMessageInput" class="flex-1 px-4 py-3 bg-gray-800 border border-white/10 rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Введите сообщение...">
+            <button onclick="sendChatMessage()" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-medium transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+            </button>
+        </div>
+        {% else %}
+        <div class="text-center py-3 text-gray-500 text-sm bg-gray-900/40 rounded-xl border border-white/10">
+            Войдите в систему, чтобы отправлять сообщения
+        </div>
+        {% endif %}
     </div>
 </div>
+
+<script>
+(function() {
+    let currentRoom = 'support';
+    let pollingInterval = null;
+
+    window.switchChatRoom = function(room) {
+        currentRoom = room;
+        document.querySelectorAll('.chat-room-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.room === room);
+            btn.classList.toggle('bg-indigo-600', btn.dataset.room === room);
+            btn.classList.toggle('text-white', btn.dataset.room === room);
+            btn.classList.toggle('bg-gray-800', btn.dataset.room !== room);
+            btn.classList.toggle('text-gray-400', btn.dataset.room !== room);
+        });
+        loadChatMessages();
+    };
+
+    window.sendChatMessage = function() {
+        const input = document.getElementById('chatMessageInput');
+        const text = input.value.trim();
+        if (!text) return;
+
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value ||
+                          document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+
+        fetch('/chat/send/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+            },
+            body: JSON.stringify({
+                room: currentRoom,
+                message_text: text,
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'ok') {
+                input.value = '';
+                loadChatMessages();
+            } else {
+                alert('Ошибка: ' + data.message);
+            }
+        })
+        .catch(err => {
+            console.error('Chat send error:', err);
+        });
+    };
+
+    function loadChatMessages() {
+        fetch('/chat/load/?room=' + currentRoom + '&limit=50')
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'ok') {
+                renderMessages(data.messages);
+            }
+        })
+        .catch(err => console.error('Chat load error:', err));
+    }
+
+    function renderMessages(messages) {
+        const container = document.getElementById('chatMessages');
+        if (!messages || messages.length === 0) {
+            container.innerHTML = '<div class="text-center py-8 text-gray-500">Нет сообщений. Начните разговор!</div>';
+            return;
+        }
+
+        container.innerHTML = messages.map(msg => {
+            const isMine = msg.is_mine;
+            const time = new Date(msg.timestamp).toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
+            const roleBadge = msg.sender_role === 'admin' ? '👑' : msg.sender_role === 'teacher' ? '👨‍🏫' : '';
+
+            return '<div class="flex ' + (isMine ? 'justify-end' : 'justify-start') + '">' +
+                '<div class="max-w-[75%] ' + (isMine ? '' : '') + '">' +
+                '<div class="text-xs text-gray-500 mb-1 ' + (isMine ? 'text-right' : '') + '">' +
+                    (isMine ? 'Вы' : msg.sender) + ' ' + roleBadge +
+                    '<span class="ml-2">' + time + '</span>' +
+                '</div>' +
+                '<div class="px-4 py-2 rounded-xl ' +
+                    (isMine ? 'bg-indigo-600 text-white rounded-br-md' : 'bg-gray-800 text-gray-200 rounded-bl-md') +
+                    '">' +
+                    escapeHtml(msg.message_text) +
+                '</div>' +
+            '</div></div>';
+        }).join('');
+
+        // Scroll to bottom
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // Enter key to send
+    document.addEventListener('DOMContentLoaded', function() {
+        const input = document.getElementById('chatMessageInput');
+        if (input) {
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendChatMessage();
+                }
+            });
+        }
+    });
+
+    // Load messages immediately on page load and poll every 5 seconds
+    loadChatMessages();
+    pollingInterval = setInterval(loadChatMessages, 5000);
+})();
+</script>

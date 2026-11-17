@@ -3,7 +3,7 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.contrib.auth import get_user_model
 from datetime import date, timedelta
-from .models import Attendance, ProjectGrade, Homework, ProjectInitiative, Feedback, DiscussionQuestion
+from .models import Attendance, ProjectGrade, Homework, ProjectInitiative, Feedback, DiscussionQuestion, ShopItem, UserDocument
 
 User = get_user_model()
 
@@ -30,8 +30,13 @@ def seed_user_dashboard_data(user):
     """
     Seed default dashboard data (attendance + project grades) for a given user.
     Recalculates total XP and rank from seeded projects.
-    Returns True if data was seeded, False if user already had records.
+    Only seeds for users with role='student'. Teachers and admins are excluded.
+    Returns True if data was seeded, False if user already had records or is not a student.
     """
+    # Only seed student metrics for students — skip teachers and admins
+    if user.role != 'student':
+        return False
+
     # Do not re-seed if user already has data
     if Attendance.objects.filter(user=user).exists() or ProjectGrade.objects.filter(user=user).exists():
         return False
@@ -138,8 +143,13 @@ def seed_homework_for_user(user):
     """
     Seed default homework records for a user if they have none.
     Also backfills missing descriptions on existing homework records.
-    Returns True if seeded, False if already exists.
+    Only seeds for users with role='student'. Teachers and admins are excluded.
+    Returns True if seeded, False if already exists or user is not a student.
     """
+    # Only seed homework for students — skip teachers and admins
+    if user.role != 'student':
+        return False
+
     user_homeworks = Homework.objects.filter(user=user)
 
     # Backfill missing descriptions on existing homework records
@@ -344,5 +354,69 @@ def seed_faqs():
 
     for title, content in faqs:
         DiscussionQuestion.objects.create(user=admin_user, title=title, content=content)
+
+    return True
+
+
+def seed_shop_items():
+    """
+    Seed default shop items if the table is empty.
+    """
+    if ShopItem.objects.exists():
+        return False
+
+    shop_items = [
+        {
+            'name': 'Игровая мышь (Gaming Mouse)',
+            'description': 'Точная и быстрая игровая мышь с RGB-подсветкой и программируемыми кнопками.',
+            'price': 150,
+            'image_url': 'https://images.unsplash.com/photo-1527814050087-3793815479db?auto=format&fit=crop&w=800&q=80',
+        },
+        {
+            'name': 'Механическая клавиатура (Mechanical Keyboard)',
+            'description': 'Механическая клавиатура с тактильными переключателями и подсветкой клавиш.',
+            'price': 300,
+            'image_url': 'https://images.unsplash.com/photo-1595225476474-87563907a212?auto=format&fit=crop&w=800&q=80',
+        },
+        {
+            'name': 'Игровой коврик (Gaming Mousepad)',
+            'description': 'Большой игровой коврик с нескользящей основой и гладкой поверхностью для точного управления.',
+            'price': 80,
+            'image_url': 'https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?auto=format&fit=crop&w=800&q=80',
+        },
+        {
+            'name': 'Игровые наушники (Gaming Headphones)',
+            'description': 'Наушники с объёмным звуком 7.1 и встроенным микрофоном для общения в команде.',
+            'price': 250,
+            'image_url': 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80',
+        },
+    ]
+
+    for item in shop_items:
+        ShopItem.objects.create(**item)
+
+    return True
+
+
+def seed_materials():
+    """
+    Seed default materials/documents if the table is empty.
+    """
+    if UserDocument.objects.exists():
+        return False
+
+    materials = [
+        {
+            'title': 'Архитектура Django и PostgreSQL',
+            'file_url': 'https://drive.google.com/file/d/example1',
+        },
+        {
+            'title': 'Стартовый шаблон бота',
+            'file_url': 'https://drive.google.com/file/d/example2',
+        },
+    ]
+
+    for material in materials:
+        UserDocument.objects.create(**material)
 
     return True

@@ -4,13 +4,31 @@ from django.contrib.auth.models import AbstractUser
 
 class User(AbstractUser):
     """Custom user model extending Django's AbstractUser for full auth integration."""
+    ROLE_CHOICES = [
+        ('student', 'Student'),
+        ('teacher', 'Teacher'),
+        ('admin', 'Admin'),
+    ]
+
     email = models.EmailField(unique=True)
     is_active = models.BooleanField(default=True, verbose_name='active')
+
+    # Role-based access control
+    role = models.CharField(
+        max_length=10,
+        choices=ROLE_CHOICES,
+        default='student',
+        verbose_name='Роль'
+    )
 
     # Dashboard XP & Rank fields
     xp = models.IntegerField(default=0, verbose_name='Опыт (XP)')
     rank = models.CharField(max_length=100, default='Начинающий', verbose_name='Ранг')
     max_xp = models.IntegerField(default=1000, verbose_name='Макс. XP для следующего ранга')
+
+    # Coins & Streak fields
+    coins = models.IntegerField(default=50, verbose_name='Монетки')
+    streak_days = models.IntegerField(default=1, verbose_name='Дней стрика')
 
     class Meta:
         db_table = 'users'
@@ -209,6 +227,14 @@ class Homework(BaseModel):
     )
     title = models.CharField(max_length=300, verbose_name='Название задания')
     description = models.TextField(blank=True, verbose_name='Описание задания')
+    content_blocks = models.JSONField(
+        default=list, blank=True,
+        verbose_name='Блоки структурированного содержимого'
+    )
+    is_global = models.BooleanField(
+        default=False,
+        verbose_name='Глобальное задание (видно всем студентам)'
+    )
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='process', verbose_name='Статус')
     grade = models.CharField(max_length=10, blank=True, null=True, verbose_name='Оценка')
     submitted_at = models.DateTimeField(blank=True, null=True, verbose_name='Дата сдачи')
@@ -350,10 +376,103 @@ class CalendarTask(models.Model):
 
 
 class UserDocument(models.Model):
+    """Document/material uploaded by a user, stored on Google Drive."""
     title = models.CharField(max_length=255)
     file_id = models.CharField(max_length=255, blank=True, null=True)  # ID файла на Google Диске
     file_url = models.URLField(blank=True, null=True)                    # Ссылка для скачивания/просмотра
+    content_blocks = models.JSONField(
+        default=list, blank=True,
+        verbose_name='Блоки структурированного содержимого'
+    )
+    uploaded_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return self.title
-    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+
+class ShopItem(models.Model):
+    """Shop item that users can purchase with coins."""
+    name = models.CharField(max_length=200, verbose_name='Название')
+    description = models.TextField(blank=True, verbose_name='Описание')
+    price = models.IntegerField(default=0, verbose_name='Цена (монетки)')
+    image_url = models.URLField(blank=True, verbose_name='URL изображения')
+    is_active = models.BooleanField(default=True, verbose_name='Активный')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'shop_items'
+        ordering = ['price']
+
+    def __str__(self):
+        return self.name
+
+
+class SchoolClass(models.Model):
+    """School class/group that links a teacher with a set of students."""
+    name = models.CharField(max_length=200, verbose_name='Название класса')
+    teacher = models.OneToOneField(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        limit_choices_to={'role': 'teacher'},
+        related_name='taught_class',
+        verbose_name='Преподаватель'
+    )
+    students = models.ManyToManyField(
+        User,
+        limit_choices_to={'role': 'student'},
+        related_name='classes',
+        verbose_name='Студенты'
+    )
+    description = models.TextField(blank=True, verbose_name='Описание')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'school_classes'
+        ordering = ['name']
+        verbose_name = 'Класс'
+        verbose_name_plural = 'Классы'
+
+    def __str__(self):
+        teacher_name = self.teacher.get_full_name() if self.teacher else 'Без преподавателя'
+        return f"{self.name} ({teacher_name})"
+
+
+class ChatMessage(models.Model):
+    """Chat message for real-time conversations between users."""
+    ROOM_CHOICES = [
+        ('support', 'Поддержка'),
+        ('teacher', 'Учитель'),
+    ]
+
+    sender = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='sent_messages',
+        verbose_name='Отправитель'
+    )
+    recipient = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='received_messages',
+        null=True,
+        blank=True,
+        verbose_name='Получатель (null = общий чат)'
+    )
+    room = models.CharField(
+        max_length=20,
+        choices=ROOM_CHOICES,
+        default='support',
+        verbose_name='Тип комнаты'
+    )
+    message_text = models.TextField(verbose_name='Текст сообщения')
+    timestamp = models.DateTimeField(auto_now_add=True, verbose_name='Время отправки')
+    is_read = models.BooleanField(default=False, verbose_name='Прочитано')
+
+    class Meta:
+        db_table = 'chat_messages'
+        ordering = ['timestamp']
+
+    def __str__(self):
+        return f"{self.sender} → {self.recipient or 'Все'} [{self.room}]: {self.message_text[:50]}"

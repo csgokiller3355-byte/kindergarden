@@ -6,11 +6,11 @@
     <div class="flex items-center gap-3 flex-wrap">
         <div class="inline-flex items-center space-x-2 px-4 py-2 rounded-xl border" style="background-color: var(--bg-pill); border-color: var(--border-card);">
             <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-400 text-amber-950 font-bold text-[10px] border border-amber-300 shadow-sm" style="font-family: monospace;">¢</span>
-            <span class="text-sm font-bold" style="color: var(--text-pill);" id="header-coins">50 монеток</span>
+            <span class="text-sm font-bold" style="color: var(--text-pill);" id="header-coins">{{ user.coins }} монеток</span>
         </div>
         <div class="flex items-center space-x-2 px-4 py-2 rounded-xl border" style="background-color: var(--bg-pill); border-color: var(--border-card);">
-            <span class="text-lg"></span>
-            <span class="text-sm font-bold text-amber-400">5 дней стрика</span>
+            <span class="text-lg">🔥</span>
+            <span class="text-sm font-bold text-amber-400" id="header-streak">{{ user.streak_days }} дней стрика</span>
         </div>
 
         <!-- Иконка настроек -->

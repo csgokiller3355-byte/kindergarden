@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils import timezone
-from .models import User, Attendance, ProjectGrade, CustomMiniGame, Homework, ProjectInitiative, ProjectInitiativeMember, Feedback, DiscussionQuestion, DiscussionAnswer
+from .models import User, Attendance, ProjectGrade, CustomMiniGame, Homework, ProjectInitiative, ProjectInitiativeMember, Feedback, DiscussionQuestion, DiscussionAnswer, CalendarTask, UserDocument, InitiativeSection, CursorStyle, ShopItem, SchoolClass, ChatMessage
 
 
 class AttendanceInline(admin.TabularInline):
@@ -26,14 +26,16 @@ class UserAdmin(BaseUserAdmin):
         'username',
         'email',
         'get_full_name',
+        'role',
         'xp',
         'rank',
-        'max_xp',
+        'coins',
+        'streak_days',
         'is_staff',
         'is_active',
         'date_joined',
     )
-    list_filter = ('is_staff', 'is_active', 'is_superuser', 'rank', 'date_joined')
+    list_filter = ('role', 'is_staff', 'is_active', 'is_superuser', 'rank', 'date_joined')
     search_fields = ('username', 'first_name', 'last_name', 'email')
     ordering = ('-date_joined',)
     inlines = (AttendanceInline, ProjectGradeInline)
@@ -42,24 +44,27 @@ class UserAdmin(BaseUserAdmin):
         (None, {'fields': ('username', 'password')}),
         ('Personal info', {'fields': ('first_name', 'last_name', 'email')}),
         (
+            'Role & Permissions',
+            {
+                'fields': (
+                    'role',
+                    'is_active',
+                    'is_staff',
+                    'is_superuser',
+                    'groups',
+                    'user_permissions',
+                )
+            },
+        ),
+        (
             'Dashboard stats',
             {
                 'fields': (
                     'xp',
                     'rank',
                     'max_xp',
-                )
-            },
-        ),
-        (
-            'Permissions',
-            {
-                'fields': (
-                    'is_active',
-                    'is_staff',
-                    'is_superuser',
-                    'groups',
-                    'user_permissions',
+                    'coins',
+                    'streak_days',
                 )
             },
         ),
@@ -78,6 +83,7 @@ class UserAdmin(BaseUserAdmin):
                     'last_name',
                     'password1',
                     'password2',
+                    'role',
                     'xp',
                     'rank',
                     'max_xp',
@@ -135,8 +141,8 @@ class CustomMiniGameAdmin(admin.ModelAdmin):
 @admin.register(Homework)
 class HomeworkAdmin(admin.ModelAdmin):
     """Admin interface for Homework records."""
-    list_display = ('user', 'user_full_name', 'title', 'status', 'grade', 'submitted_at', 'deadline')
-    list_filter = ('status', 'submitted_at', 'deadline')
+    list_display = ('user_full_name', 'title', 'is_global', 'status', 'grade', 'submitted_at', 'deadline')
+    list_filter = ('status', 'is_global', 'submitted_at', 'deadline')
     search_fields = ('user__username', 'title')
     ordering = ('-created_at',)
 
@@ -244,3 +250,96 @@ class DiscussionAnswerAdmin(admin.ModelAdmin):
     list_display = ('question', 'user', 'created_at')
     list_filter = ('created_at',)
     search_fields = ('content', 'user__username', 'question__title')
+
+
+@admin.register(CalendarTask)
+class CalendarTaskAdmin(admin.ModelAdmin):
+    """Admin interface for user calendar tasks."""
+    list_display = ('title', 'user', 'date', 'created_at')
+    list_filter = ('date', 'created_at')
+    search_fields = ('title', 'description', 'user__username')
+    ordering = ('-date',)
+
+
+@admin.register(UserDocument)
+class UserDocumentAdmin(admin.ModelAdmin):
+    """Admin interface for uploaded documents/materials."""
+    list_display = ('title', 'file_url', 'uploaded_at')
+    list_filter = ('uploaded_at',)
+    search_fields = ('title', 'file_id', 'file_url')
+    ordering = ('-uploaded_at',)
+
+
+@admin.register(InitiativeSection)
+class InitiativeSectionAdmin(admin.ModelAdmin):
+    """Admin interface for project initiative sections."""
+    list_display = ('title', 'initiative', 'order', 'created_at')
+    list_filter = ('initiative', 'order')
+    search_fields = ('title', 'content', 'initiative__title')
+    ordering = ('initiative', 'order')
+
+
+@admin.register(CursorStyle)
+class CursorStyleAdmin(admin.ModelAdmin):
+    """Admin interface for custom cursor styles."""
+    list_display = ('name', 'user', 'is_public', 'created_at')
+    list_filter = ('is_public', 'created_at')
+    search_fields = ('name', 'css_code', 'user__username')
+    ordering = ('-created_at',)
+
+
+@admin.register(ShopItem)
+class ShopItemAdmin(admin.ModelAdmin):
+    """Admin interface for shop items available for purchase."""
+    list_display = ('name', 'price', 'is_active', 'created_at')
+    list_filter = ('is_active', 'created_at')
+    search_fields = ('name', 'description')
+    ordering = ('price',)
+
+
+class SchoolClassStudentInline(admin.TabularInline):
+    """Inline for viewing students in a SchoolClass."""
+    model = SchoolClass.students.through
+    extra = 1
+    fields = ('user', 'student_display')
+    readonly_fields = ('student_display',)
+
+    def student_display(self, obj):
+        if obj.user:
+            return obj.user.get_full_name() or obj.user.username
+        return ''
+    student_display.short_description = 'Student'
+
+
+@admin.register(SchoolClass)
+class SchoolClassAdmin(admin.ModelAdmin):
+    """Admin interface for School Classes."""
+    list_display = ('name', 'teacher_full_name', 'student_count_display', 'created_at')
+    list_filter = ('teacher', 'created_at')
+    search_fields = ('name', 'description', 'teacher__username', 'teacher__first_name', 'teacher__last_name')
+    ordering = ('name',)
+    inlines = (SchoolClassStudentInline,)
+
+    def teacher_full_name(self, obj):
+        if obj.teacher:
+            return obj.teacher.get_full_name() or obj.teacher.username
+        return '—'
+    teacher_full_name.short_description = 'Teacher'
+
+    def student_count_display(self, obj):
+        return obj.student_count()
+    student_count_display.short_description = 'Students'
+
+
+@admin.register(ChatMessage)
+class ChatMessageAdmin(admin.ModelAdmin):
+    """Admin interface for chat messages."""
+    list_display = ('sender', 'recipient', 'room', 'message_preview', 'timestamp', 'is_read')
+    list_filter = ('room', 'is_read', 'timestamp')
+    search_fields = ('sender__username', 'recipient__username', 'message_text')
+    ordering = ('-timestamp',)
+    readonly_fields = ('timestamp',)
+
+    def message_preview(self, obj):
+        return obj.message_text[:60] + '...' if len(obj.message_text) > 60 else obj.message_text
+    message_preview.short_description = 'Message'

@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Portal — Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .modal-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+            z-index: 50; align-items: center; justify-content: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .attendance-btn {
+            padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600;
+            border: none; cursor: pointer; transition: all 0.15s;
+        }
+        .attendance-btn.present { background: #065f46; color: #a7f3d0; }
+        .attendance-btn.late { background: #92400e; color: #fde68a; }
+        .attendance-btn.absent { background: #991b1b; color: #fecaca; }
+        .attendance-btn.active { ring: 2px; box-shadow: 0 0 0 2px white; }
+        .toast {
+            position: fixed; bottom: 20px; right: 20px; padding: 12px 20px;
+            border-radius: 8px; color: white; font-size: 0.875rem; z-index: 100;
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* Content block editor */
+        .content-block-item {
+            display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px;
+            background: rgba(6, 78, 59, 0.4); border: 1px solid rgba(16, 185, 129, 0.15);
+            border-radius: 0.5rem; margin-bottom: 4px;
+        }
+        .content-block-item textarea {
+            flex: 1; min-height: 40px; resize: vertical; padding: 6px 10px;
+            background: rgba(3, 40, 30, 0.8); border: 1px solid rgba(16, 185, 129, 0.2);
+            border-radius: 0.375rem; color: white; font-size: 0.875rem;
+        }
+        .content-block-item .block-type-badge {
+            flex-shrink: 0; padding: 2px 8px; border-radius: 9999px;
+            font-size: 0.65rem; font-weight: 600; text-transform: uppercase;
+            background: rgba(16, 185, 129, 0.2); color: #6ee7b7;
+        }
+        .content-block-item .block-actions button {
+            flex-shrink: 0; padding: 2px 6px; border-radius: 4px;
+            font-size: 0.7rem; border: none; cursor: pointer;
+            background: rgba(16, 185, 129, 0.3); color: #a7f3d0;
+        }
+        .content-block-item .block-actions button:hover {
+            background: rgba(16, 185, 129, 0.5);
+        }
+        .rendered-content .block-heading { font-size: 1.25rem; font-weight: 700; margin: 1rem 0 0.5rem; color: #a7f3d0; }
+        .rendered-content .block-subheading { font-size: 1rem; font-weight: 600; margin: 0.75rem 0 0.4rem; color: #6ee7b7; }
+        .rendered-content .block-text { font-size: 0.875rem; line-height: 1.6; margin: 0.25rem 0 0.75rem; color: #d1d5db; white-space: pre-wrap; }
+
+        /* Custom Calendar Widget */
+        .custom-calendar {
+            display: inline-block; background: #111827; border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 0.75rem; padding: 12px; min-width: 260px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+        .cal-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .cal-header button {
+            background: rgba(16, 185, 129, 0.2); border: none; color: #6ee7b7;
+            width: 28px; height: 28px; border-radius: 6px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; transition: background 0.15s;
+        }
+        .cal-header button:hover { background: rgba(16, 185, 129, 0.4); }
+        .cal-header .cal-month-year {
+            font-size: 0.875rem; font-weight: 600; color: #a7f3d0;
+        }
+        .cal-weekdays {
+            display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px;
+            margin-bottom: 4px;
+        }
+        .cal-weekdays span {
+            text-align: center; font-size: 0.65rem; font-weight: 600;
+            color: #6b7280; padding: 4px 0; text-transform: uppercase;
+        }
+        .cal-days {
+            display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px;
+        }
+        .cal-day {
+            text-align: center; padding: 6px 2px; font-size: 0.8rem;
+            border-radius: 6px; cursor: pointer; transition: all 0.15s;
+            color: #d1d5db;
+        }
+        .cal-day:hover { background: rgba(16, 185, 129, 0.2); }
+        .cal-day.today {
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: white; font-weight: bold;
+        }
+        .cal-day.selected {
+            background: rgba(16, 185, 129, 0.4); color: white; font-weight: bold;
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.6);
+        }
+        .cal-day.other-month { color: #4b5563; }
+        .cal-day.has-attendance { position: relative; }
+        .cal-day.has-attendance::after {
+            content: ''; position: absolute; bottom: 2px; left: 50%;
+            transform: translateX(-50%); width: 4px; height: 4px;
+            border-radius: 50%; background: #10b981;
+        }
+    </style>
+</head>
+<body class="bg-gray-950 text-white min-h-screen">
+
+    <!-- Top Navigation Bar -->
+    <nav class="bg-emerald-900/40 border-b border-emerald-800/30 px-6 py-3 flex items-center justify-between sticky top-0 z-40 backdrop-blur-sm">
+        <div class="flex items-center space-x-4">
+            <div class="flex items-center space-x-2">
+                <svg class="w-7 h-7 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                </svg>
+                <h1 class="text-lg font-bold text-emerald-300">Teacher Portal</h1>
+            </div>
+        </div>
+        <div class="flex items-center space-x-4">
+            <!-- Test View Button -->
+            <a href="{% url 'test_view_student' %}" class="px-3 py-1.5 text-xs font-medium bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/40 rounded-lg transition border border-emerald-600/30" title="Посмотреть как студент">
+                👁 Как студент
+            </a>
+            <span class="text-sm text-emerald-200/70">👤 {{ user.get_full_name|default:user.username }}</span>
+            <a href="{% url 'logout' %}" class="px-3 py-1.5 text-sm bg-emerald-800/50 hover:bg-emerald-700/50 text-emerald-200 rounded-lg transition">Выйти</a>
+        </div>
+    </nav>
+
+    <div class="flex min-h-[calc(100vh-60px)]">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-gray-900/80 border-r border-emerald-900/20 p-4 flex-shrink-0">
+            <nav class="space-y-1">
+                <a href="#" class="sidebar-link flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm text-emerald-300 bg-emerald-900/30" data-tab="classes" onclick="switchTab('classes', this)">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                    <span>Мои Классы</span>
+                </a>
+                <a href="#" class="sidebar-link flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:text-emerald-300 hover:bg-emerald-900/20 transition" data-tab="attendance" onclick="switchTab('attendance', this)">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                    <span>Посещаемость</span>
+                </a>
+                <a href="#" class="sidebar-link flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:text-emerald-300 hover:bg-emerald-900/20 transition" data-tab="qa" onclick="switchTab('qa', this)">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                    <span>Вопросы</span>
+                </a>
+                <a href="#" class="sidebar-link flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:text-emerald-300 hover:bg-emerald-900/20 transition" data-tab="homework" onclick="switchTab('homework', this)">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <span>Домашние задания</span>
+                </a>
+                <a href="#" class="sidebar-link flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:text-emerald-300 hover:bg-emerald-900/20 transition" data-tab="chat" onclick="switchTab('chat', this)">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                    <span>Чаты</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-6 lg:p-8 overflow-y-auto">
+
+            <!-- TAB: My Class & Students -->
+            <div id="tab-classes" class="tab-content active">
+                <div class="mb-6">
+                    <h1 class="text-2xl lg:text-3xl font-bold text-emerald-300 tracking-tight">Мой Класс и Студенты</h1>
+                    <p class="text-sm text-emerald-200/50 mt-1">Просмотр вашего класса и студентов.</p>
+                </div>
+                <div id="classesList" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="col-span-full text-center py-12 text-gray-500">Загрузка класса...</div>
+                </div>
+            </div>
+
+            <!-- TAB: Attendance -->
+            <div id="tab-attendance" class="tab-content">
+                <div class="mb-6">
+                    <h1 class="text-2xl lg:text-3xl font-bold text-emerald-300 tracking-tight">Посещаемость</h1>
+                    <p class="text-sm text-emerald-200/50 mt-1">Отметьте присутствие студентов на занятии.</p>
+                </div>
+                <div id="attendanceEmptyState" class="hidden text-center py-16">
+                    <svg class="w-16 h-16 mx-auto text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                    <p class="text-gray-400 text-lg">Вы еще не привязаны ни к одному классу.</p>
+                    <p class="text-gray-500 text-sm mt-1">Обратитесь к администратору.</p>
+                </div>
+                <div id="attendanceLayout" class="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-6 items-start">
+                    <!-- Left Column: Calendar -->
+                    <div class="lg:sticky lg:top-4">
+                        <label class="block text-xs font-medium text-gray-400 mb-2">Дата</label>
+                        <div id="attendanceCalendar"></div>
+                        <input type="hidden" id="attendanceDate">
+                    </div>
+                    <!-- Right Column: Session + Student List -->
+                    <div class="flex flex-col">
+                        <div class="mb-4">
+                            <label class="block text-xs font-medium text-gray-400 mb-2">Занятие</label>
+                            <input type="text" id="attendanceSessionName" class="w-full px-3 py-2 bg-gray-800 border border-emerald-800/30 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="Название занятия">
+                        </div>
+                        <hr class="border-emerald-900/30 mb-4">
+                        <div id="attendanceTable" class="bg-gray-900/60 rounded-xl border border-emerald-900/20 overflow-hidden">
+                            <div class="p-8 text-center text-gray-500">Загрузка списка студентов...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Q&A -->
+            <div id="tab-qa" class="tab-content">
+                <div class="mb-6">
+                    <h1 class="text-2xl lg:text-3xl font-bold text-emerald-300 tracking-tight">Вопросы студентов</h1>
+                    <p class="text-sm text-emerald-200/50 mt-1">Просмотр и ответы на вопросы из вашего класса.</p>
+                </div>
+                <div id="qaEmptyState" class="hidden text-center py-16">
+                    <svg class="w-16 h-16 mx-auto text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <p class="text-gray-400 text-lg">Вы еще не привязаны ни к одному классу.</p>
+                    <p class="text-gray-500 text-sm mt-1">Обратитесь к администратору.</p>
+                </div>
+                <div id="questionsList" class="space-y-4">
+                    <div class="text-center py-12 text-gray-500">Загрузка вопросов...</div>
+                </div>
+            </div>
+
+            <!-- TAB: Homework -->
+            <div id="tab-homework" class="tab-content">
+                <div class="mb-6 flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl lg:text-3xl font-bold text-emerald-300 tracking-tight">Домашние задания</h1>
+                        <p class="text-sm text-emerald-200/50 mt-1">Создание, управление и просмотр работ студентов.</p>
+                    </div>
+                    <button id="createHomeworkBtn" onclick="openCreateHomeworkModal()" class="px-4 py-2 text-sm text-white bg-emerald-700 hover:bg-emerald-600 rounded-lg transition font-medium">+ Создать задание</button>
+                </div>
+                <div id="homeworkEmptyState" class="hidden text-center py-16">
+                    <svg class="w-16 h-16 mx-auto text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <p class="text-gray-400 text-lg">Вы еще не привязаны ни к одному классу.</p>
+                    <p class="text-gray-500 text-sm mt-1">Обратитесь к администратору.</p>
+                </div>
+                <div id="homeworksList" class="space-y-4">
+                    <div class="text-center py-12 text-gray-500">Загрузка заданий...</div>
+                </div>
+            </div>
+
+            <!-- TAB: Chat -->
+            <div id="tab-chat" class="tab-content">
+                <div class="mb-6">
+                    <h1 class="text-2xl lg:text-3xl font-bold text-emerald-300 tracking-tight">Чаты</h1>
+                    <p class="text-sm text-gray-400 mt-1">Общайтесь со студентами</p>
+                </div>
+
+                <div class="flex gap-2 mb-4">
+                    <button onclick="teacherSwitchChatRoom('support')" class="teacher-chat-room-btn active px-4 py-2 text-sm rounded-lg font-medium bg-emerald-700 text-white" data-room="support">
+                        💬 Поддержка (от студентов)
+                    </button>
+                    <button onclick="teacherSwitchChatRoom('teacher')" class="teacher-chat-room-btn px-4 py-2 text-sm rounded-lg font-medium bg-gray-800 text-gray-400 hover:text-white" data-room="teacher">
+                        👨‍🏫 Мой класс
+                    </button>
+                </div>
+
+                <!-- Student Thread Selector -->
+                <div id="teacherChatStudentSelector" class="mb-4 hidden">
+                    <label class="block text-xs font-medium text-gray-400 mb-1">Ответить студенту (опционально):</label>
+                    <select id="teacherChatRecipientSelect" class="w-full px-3 py-2 bg-gray-800 border border-emerald-800/30 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="">— Всем студентам —</option>
+                    </select>
+                </div>
+
+                <div id="teacherChatMessages" class="flex-1 overflow-y-auto space-y-3 p-4 bg-gray-900/40 rounded-xl border border-emerald-900/20 mb-4" style="max-height: 450px; min-height: 250px;">
+                    <div class="text-center py-8 text-gray-500">Загрузка сообщений...</div>
+                </div>
+
+                <div class="flex gap-2">
+                    <input type="text" id="teacherChatMessageInput" class="flex-1 px-4 py-3 bg-gray-800 border border-emerald-800/30 rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="Введите сообщение...">
+                    <button onclick="teacherSendChatMessage()" class="px-6 py-3 bg-emerald-700 hover:bg-emerald-600 text-white rounded-xl font-medium transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast container -->
+    <div id="toastContainer"></div>
+
+    <!-- Create Homework Modal -->
+    <div id="createHomeworkModal" class="modal-overlay">
+        <div class="bg-gray-900 border border-emerald-800/30 rounded-2xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold text-emerald-300">Создать задание</h2>
+                <button onclick="closeCreateHomeworkModal()" class="text-gray-400 hover:text-white text-2xl leading-none">&times;</button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">Название *</label>
+                    <input type="text" id="hwTitle" class="w-full px-3 py-2 bg-gray-800 border border-emerald-800/30 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="Например: Парсер Telegram-бота">
+                </div>
+                <div id="hwClassInfo" class="text-sm text-emerald-400/70 hidden">
+                    Задание будет назначено классу: <span id="hwClassName" class="font-semibold"></span>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">Дедлайн</label>
+                    <input type="datetime-local" id="hwDeadline" class="w-full px-3 py-2 bg-gray-800 border border-emerald-800/30 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-medium text-gray-400">Содержание (блоки)</label>
+                        <div class="flex gap-2">
+                            <button onclick="addContentBlock('heading')" class="px-2 py-1 text-xs bg-emerald-900/40 text-emerald-300 rounded hover:bg-emerald-800/40 transition">Заголовок</button>
+                            <button onclick="addContentBlock('subheading')" class="px-2 py-1 text-xs bg-emerald-900/40 text-emerald-300 rounded hover:bg-emerald-800/40 transition">Подзаголовок</button>
+                            <button onclick="addContentBlock('text')" class="px-2 py-1 text-xs bg-emerald-900/40 text-emerald-300 rounded hover:bg-emerald-800/40 transition">Текст</button>
+                        </div>
+                    </div>
+                    <div id="hwContentBlocks" class="space-y-2 max-h-48 overflow-y-auto"></div>
+                    <div id="hwPreview" class="mt-3 p-3 bg-gray-800/50 rounded-lg rendered-content hidden"></div>
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button onclick="closeCreateHomeworkModal()" class="px-4 py-2 text-sm bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition">Отмена</button>
+                    <button onclick="submitCreateHomework()" class="px-4 py-2 text-sm bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg transition font-medium">Создать</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================
+        // Data from backend
+        // =====================================================
+        const HAS_CLASS = {{ has_class|lower }};
+        const CLASS_DATA = {{ class_data|safe }};
+        const QUESTIONS_DATA = {{ questions|safe }};
+        const HOMEWORKS_DATA = {{ homeworks|safe }};
+        const ATTENDANCE_RECORDS = {{ attendance_records|safe }};
+        const TODAY = '{{ today_str }}';
+        document.getElementById('attendanceDate').value = TODAY;
+
+        // =====================================================
+        // Tab switching
+        // =====================================================
+        function switchTab(tabId, el) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.sidebar-link').forEach(l => {
+                l.classList.remove('text-emerald-300', 'bg-emerald-900/30');
+                l.classList.add('text-gray-400');
+            });
+            document.getElementById('tab-' + tabId).classList.add('active');
+            el.classList.add('text-emerald-300', 'bg-emerald-900/30');
+            el.classList.remove('text-gray-400');
+        }
+
+        // =====================================================
+        // Toast notifications
+        // =====================================================
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.background = type === 'success' ? '#065f46' : '#991b1b';
+            toast.textContent = message;
+            document.getElementById('toastContainer').appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // =====================================================
+        // Render Class & Students (single class)
+        // =====================================================
+        function renderClasses() {
+            const container = document.getElementById('classesList');
+
+            if (!HAS_CLASS || !CLASS_DATA) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-16">
+                        <svg class="w-16 h-16 mx-auto text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                        <p class="text-gray-400 text-lg">Вы еще не привязаны ни к одному классу.</p>
+                        <p class="text-gray-500 text-sm mt-1">Обратитесь к администратору.</p>
+                    </div>`;
+                return;
+            }
+
+            const cls = CLASS_DATA;
+            container.innerHTML = `
+                <div class="bg-gray-900/60 rounded-xl border border-emerald-900/20 p-6 hover:border-emerald-700/40 transition">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-lg font-bold text-emerald-300">${cls.name}</h3>
+                        <span class="px-2 py-1 text-xs font-semibold bg-emerald-900/40 text-emerald-300 rounded-full">${cls.student_count} студентов</span>
+                    </div>
+                    ${cls.description ? `<p class="text-sm text-gray-400 mb-3">${cls.description}</p>` : ''}
+                    <p class="text-xs text-gray-500 mb-3">👨‍🏫 ${cls.teacher}</p>
+                    ${cls.students.length > 0 ? `
+                        <div class="space-y-2">
+                            ${cls.students.map(s => `
+                                <div class="flex items-center justify-between px-3 py-2 bg-gray-800/50 rounded-lg">
+                                    <span class="text-sm text-gray-300">${s.first_name} ${s.last_name} <span class="text-gray-500">(@${s.username})</span></span>
+                                    <span class="text-xs text-emerald-400/70">${s.xp} XP · ${s.rank}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : '<p class="text-sm text-gray-500 italic">Студенты не назначены.</p>'}
+                </div>
+            `;
+        }
+
+        // =====================================================
+        // Attendance
+        // =====================================================
+        let currentAttendanceRecords = {};
+
+        function loadAttendanceForClass() {
+            if (!HAS_CLASS || !CLASS_DATA) return;
+            const classId = CLASS_DATA.id;
+            const dateVal = document.getElementById('attendanceDate').value;
+            if (!dateVal) return;
+
+            fetch(`/teacher/attendance/?class_id=${classId}&date=${dateVal}`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.status === 'ok') {
+                        currentAttendanceRecords = data.records;
+                        renderAttendanceTable(data.records);
+                    }
+                });
+        }
+
+        function renderAttendanceTable(records) {
+            const container = document.getElementById('attendanceTable');
+            const studentIds = Object.keys(records);
+
+            if (studentIds.length === 0) {
+                container.innerHTML = '<div class="p-8 text-center text-gray-500">Нет студентов в этом классе.</div>';
+                return;
+            }
+
+            let html = `
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-emerald-900/20">
+                            <th class="text-left px-4 py-3 text-emerald-300 font-semibold">Студент</th>
+                            <th class="text-center px-4 py-3 text-emerald-300 font-semibold">Статус</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            studentIds.forEach(sid => {
+                const rec = records[sid];
+                const status = rec.status || '';
+                html += `
+                    <tr class="border-b border-gray-800/50 hover:bg-gray-800/30 transition">
+                        <td class="px-4 py-3 text-gray-300">${rec.name}</td>
+                        <td class="px-4 py-3 text-center">
+                            <div class="inline-flex gap-1">
+                                <button onclick="markAttendance(${sid}, 'present')" class="attendance-btn present ${status === 'present' ? 'active' : ''}">Пришёл</button>
+                                <button onclick="markAttendance(${sid}, 'late')" class="attendance-btn late ${status === 'late' ? 'active' : ''}">Опоздал</button>
+                                <button onclick="markAttendance(${sid}, 'absent')" class="attendance-btn absent ${status === 'absent' ? 'active' : ''}">Пропуск</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        function markAttendance(studentId, status) {
+            const dateVal = document.getElementById('attendanceDate').value || TODAY;
+            const sessionName = document.getElementById('attendanceSessionName').value;
+
+            fetch('/teacher/mark-attendance/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken(),
+                },
+                body: JSON.stringify({
+                    student_id: studentId,
+                    status: status,
+                    date: dateVal,
+                    session_name: sessionName,
+                }),
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    loadAttendanceForClass();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            });
+        }
+
+        // =====================================================
+        // Q&A
+        // =====================================================
+        function renderQuestions() {
+            const container = document.getElementById('questionsList');
+
+            if (QUESTIONS_DATA.length === 0) {
+                container.innerHTML = '<div class="text-center py-12 text-gray-500">Нет вопросов от студентов.</div>';
+                return;
+            }
+
+            container.innerHTML = QUESTIONS_DATA.map(q => `
+                <div class="bg-gray-900/60 rounded-xl border border-emerald-900/20 p-5">
+                    <div class="flex items-start justify-between mb-2">
+                        <h3 class="text-base font-semibold text-emerald-300">${q.title}</h3>
+                        <span class="text-xs text-gray-500">${new Date(q.created_at).toLocaleDateString('ru-RU')}</span>
+                    </div>
+                    <p class="text-sm text-gray-400 mb-1">👤 ${q.user}</p>
+                    <p class="text-sm text-gray-300 mb-3">${q.content}</p>
+
+                    ${q.answers.length > 0 ? `
+                        <div class="space-y-2 mb-3">
+                            ${q.answers.map(a => `
+                                <div class="px-3 py-2 bg-gray-800/50 rounded-lg ${a.is_official ? 'border-l-2 border-emerald-500' : ''}">
+                                    <p class="text-xs text-gray-500">${a.user} ${a.is_official ? '🏛 Официальный' : ''}</p>
+                                    <p class="text-sm text-gray-300">${a.content}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+
+                    <div class="flex gap-2">
+                        <textarea id="answer-${q.id}" class="flex-1 px-3 py-2 bg-gray-800 border border-emerald-800/30 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500" placeholder="Написать ответ..."></textarea>
+                        <button onclick="submitAnswer(${q.id})" class="px-4 py-2 text-sm bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg transition font-medium">Ответить</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function submitAnswer(questionId) {
+            const textarea = document.getElementById('answer-' + questionId);
+            const content = textarea.value.trim();
+            if (!content) {
+                showToast('Ответ не может быть пустым.', 'error');
+                return;
+            }
+
+            fetch('/teacher/answer-question/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken(),
+                },
+                body: JSON.stringify({ question_id: questionId, content: content }),
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    textarea.value = '';
+                    location.reload();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            });
+        }
+
+        // =====================================================
+        // Homework
+        // =====================================================
+        function renderHomeworks() {
+            const container = document.getElementById('homeworksList');
+
+            if (HOMEWORKS_DATA.length === 0) {
+                container.innerHTML = '<div class="text-center py-12 text-gray-500">Нет домашних заданий от студентов.</div>';
+                return;
+            }
+
+            const statusMap = {
+                'process': { label: 'В процессе', class: 'bg-yellow-900/40 text-yellow-300' },
+                'checking': { label: 'На проверке', class: 'bg-blue-900/40 text-blue-300' },
+                'graded': { label: 'Оценено', class: 'bg-emerald-900/40 text-emerald-300' },
+            };
+
+            container.innerHTML = HOMEWORKS_DATA.map(hw => {
+                const st = statusMap[hw.status] || statusMap['process'];
+                return `
+                    <div class="bg-gray-900/60 rounded-xl border border-emerald-900/20 p-5">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-base font-semibold text-emerald-300">${hw.title}</h3>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-1 text-xs font-semibold rounded-full ${st.class}">${st.label}</span>
+                                <button onclick="deleteHomework(${hw.id})" class="text-xs text-red-400 hover:text-red-300 bg-red-900/30 px-2 py-1 rounded transition" title="Удалить">✕</button>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-4 text-xs text-gray-400 mb-2">
+                            <span>👤 ${hw.user}</span>
+                            ${hw.deadline ? `<span>⏰ Дедлайн: ${new Date(hw.deadline).toLocaleDateString('ru-RU')}</span>` : ''}
+                            ${hw.submitted_at ? `<span>📤 Сдано: ${new Date(hw.submitted_at).toLocaleDateString('ru-RU')}</span>` : ''}
+                        </div>
+                        ${hw.grade ? `<p class="text-sm text-emerald-400">Оценка: <strong>${hw.grade}</strong></p>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteHomework(hwId) {
+            if (!confirm('Удалить это задание?')) return;
+            fetch('/teacher/delete-homework/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken(),
+                },
+                body: JSON.stringify({ homework_id: hwId }),
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    renderHomeworks();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            });
+        }
+
+        // =====================================================
+        // Create Homework Modal
+        // =====================================================
+        let hwContentBlocks = [];
+
+        function openCreateHomeworkModal() {
+            if (!HAS_CLASS || !CLASS_DATA) {
+                showToast('У вас нет назначенного класса.', 'error');
+                return;
+            }
+            hwContentBlocks = [];
+            document.getElementById('hwTitle').value = '';
+            document.getElementById('hwDeadline').value = '';
+            document.getElementById('hwContentBlocks').innerHTML = '';
+            document.getElementById('hwPreview').classList.add('hidden');
+            document.getElementById('createHomeworkModal').classList.add('active');
+
+            // Show class info
+            const classInfo = document.getElementById('hwClassInfo');
+            const className = document.getElementById('hwClassName');
+            classInfo.classList.remove('hidden');
+            className.textContent = CLASS_DATA.name;
+        }
+
+        function closeCreateHomeworkModal() {
+            document.getElementById('createHomeworkModal').classList.remove('active');
+        }
+
+        function addContentBlock(type) {
+            const block = { type: type, content: '' };
+            hwContentBlocks.push(block);
+            renderContentBlocks();
+        }
+
+        function removeContentBlock(index) {
+            hwContentBlocks.splice(index, 1);
+            renderContentBlocks();
+        }
+
+        function moveContentBlock(index, direction) {
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= hwContentBlocks.length) return;
+            [hwContentBlocks[index], hwContentBlocks[newIndex]] = [hwContentBlocks[newIndex], hwContentBlocks[index]];
+            renderContentBlocks();
+        }
+
+        function updateContentBlock(index, value) {
+            hwContentBlocks[index].content = value;
+            updatePreview();
+        }
+
+        function renderContentBlocks() {
+            const container = document.getElementById('hwContentBlocks');
+            const typeLabels = { heading: 'H1', subheading: 'H2', text: 'Текст' };
+            container.innerHTML = hwContentBlocks.map((block, i) => `
+                <div class="content-block-item">
+                    <span class="block-type-badge">${typeLabels[block.type] || block.type}</span>
+                    <textarea rows="2" oninput="updateContentBlock(${i}, this.value)" placeholder="Введите ${block.type === 'heading' ? 'заголовок' : block.type === 'subheading' ? 'подзаголовок' : 'текст'}...">${block.content}</textarea>
+                    <div class="block-actions flex flex-col gap-1">
+                        <button onclick="moveContentBlock(${i}, -1)" title="Вверх">↑</button>
+                        <button onclick="moveContentBlock(${i}, 1)" title="Вниз">↓</button>
+                        <button onclick="removeContentBlock(${i})" title="Удалить" style="background:rgba(239,68,68,0.3);color:#fca5a5;">✕</button>
+                    </div>
+                </div>
+            `).join('');
+            updatePreview();
+        }
+
+        function updatePreview() {
+            const preview = document.getElementById('hwPreview');
+            if (hwContentBlocks.length === 0) {
+                preview.classList.add('hidden');
+                return;
+            }
+            preview.classList.remove('hidden');
+            preview.innerHTML = hwContentBlocks.map(block => {
+                if (!block.content) return '';
+                if (block.type === 'heading') return `<div class="block-heading">${block.content}</div>`;
+                if (block.type === 'subheading') return `<div class="block-subheading">${block.content}</div>`;
+                return `<div class="block-text">${block.content}</div>`;
+            }).join('');
+        }
+
+        function submitCreateHomework() {
+            const title = document.getElementById('hwTitle').value.trim();
+            if (!title) {
+                showToast('Название обязательно.', 'error');
+                return;
+            }
+
+            const deadline = document.getElementById('hwDeadline').value;
+
+            fetch('/teacher/create-homework/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken(),
+                },
+                body: JSON.stringify({
+                    title: title,
+                    class_id: CLASS_DATA ? CLASS_DATA.id : null,
+                    deadline: deadline || '',
+                    content_blocks: hwContentBlocks,
+                    description: hwContentBlocks.map(b => b.content).join('\n'),
+                }),
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    closeCreateHomeworkModal();
+                    location.reload();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            });
+        }
+
+        // =====================================================
+        // Custom Calendar Widget
+        // =====================================================
+        let calYear, calMonth, calSelectedDate = null;
+
+        function initCalendar() {
+            const today = new Date();
+            calYear = today.getFullYear();
+            calMonth = today.getMonth();
+            calSelectedDate = TODAY || today.toISOString().split('T')[0];
+            document.getElementById('attendanceDate').value = calSelectedDate;
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const container = document.getElementById('attendanceCalendar');
+            const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+                                'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+            const weekDays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+            const firstDay = new Date(calYear, calMonth, 1);
+            let startDay = firstDay.getDay() || 7; // Monday = 1
+            const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+            const daysInPrevMonth = new Date(calYear, calMonth, 0).getDate();
+
+            const today = new Date();
+            const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+
+            let html = `<div class="custom-calendar">`;
+            html += `<div class="cal-header">`;
+            html += `<button onclick="calPrevMonth()">‹</button>`;
+            html += `<span class="cal-month-year">${monthNames[calMonth]} ${calYear}</span>`;
+            html += `<button onclick="calNextMonth()">›</button>`;
+            html += `</div>`;
+
+            html += `<div class="cal-weekdays">`;
+            weekDays.forEach(d => html += `<span>${d}</span>`);
+            html += `</div>`;
+
+            html += `<div class="cal-days">`;
+
+            // Previous month days
+            for (let i = startDay - 2; i >= 0; i--) {
+                const day = daysInPrevMonth - i;
+                const pm = calMonth === 0 ? 11 : calMonth - 1;
+                const py = calMonth === 0 ? calYear - 1 : calYear;
+                const dateStr = `${py}-${String(pm+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+                html += `<div class="cal-day other-month" onclick="calSelectDate('${dateStr}')">${day}</div>`;
+            }
+
+            // Current month days
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                let cls = 'cal-day';
+                if (dateStr === todayStr) cls += ' today';
+                if (dateStr === calSelectedDate) cls += ' selected';
+                html += `<div class="${cls}" onclick="calSelectDate('${dateStr}')">${d}</div>`;
+            }
+
+            // Next month days
+            const totalCells = startDay - 1 + daysInMonth;
+            const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+            for (let d = 1; d <= remaining; d++) {
+                const nm = calMonth === 11 ? 0 : calMonth + 1;
+                const ny = calMonth === 11 ? calYear + 1 : calYear;
+                const dateStr = `${ny}-${String(nm+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+                html += `<div class="cal-day other-month" onclick="calSelectDate('${dateStr}')">${d}</div>`;
+            }
+
+            html += `</div></div>`;
+            container.innerHTML = html;
+        }
+
+        function calPrevMonth() {
+            calMonth--;
+            if (calMonth < 0) { calMonth = 11; calYear--; }
+            renderCalendar();
+        }
+
+        function calNextMonth() {
+            calMonth++;
+            if (calMonth > 11) { calMonth = 0; calYear++; }
+            renderCalendar();
+        }
+
+        function calSelectDate(dateStr) {
+            calSelectedDate = dateStr;
+            document.getElementById('attendanceDate').value = dateStr;
+            renderCalendar();
+            loadAttendanceForClass();
+        }
+
+        // =====================================================
+        // CSRF Token
+        // =====================================================
+        function getCsrfToken() {
+            return document.cookie.split('; ').find(row => row.startsWith('csrftoken='))?.split('=')[1] || '';
+        }
+
+        // =====================================================
+        // Teacher Chat
+        // =====================================================
+        let teacherCurrentRoom = 'support';
+
+        window.teacherSwitchChatRoom = function(room) {
+            teacherCurrentRoom = room;
+            document.querySelectorAll('.teacher-chat-room-btn').forEach(btn => {
+                btn.classList.toggle('bg-emerald-700', btn.dataset.room === room);
+                btn.classList.toggle('text-white', btn.dataset.room === room);
+                btn.classList.toggle('bg-gray-800', btn.dataset.room !== room);
+                btn.classList.toggle('text-gray-400', btn.dataset.room !== room);
+            });
+            teacherLoadChatMessages();
+        };
+
+        window.teacherSendChatMessage = function() {
+            const input = document.getElementById('teacherChatMessageInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            let recipientId = document.getElementById('teacherChatRecipientSelect').value;
+            if (recipientId) recipientId = parseInt(recipientId, 10);
+
+            fetch('/chat/send/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken(),
+                },
+                body: JSON.stringify({
+                    room: teacherCurrentRoom,
+                    message_text: text,
+                    recipient_id: recipientId || null,
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'ok') {
+                    input.value = '';
+                    teacherLoadChatMessages();
+                } else {
+                    showToast('Ошибка: ' + data.message, 'error');
+                }
+            })
+            .catch(err => console.error('Chat send error:', err));
+        };
+
+        function teacherLoadChatMessages() {
+            fetch('/chat/load/?room=' + teacherCurrentRoom + '&limit=50')
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'ok') {
+                    teacherRenderMessages(data.messages);
+                    teacherUpdateStudentSelector(data.messages);
+                }
+            })
+            .catch(err => console.error('Chat load error:', err));
+        }
+
+        function teacherUpdateStudentSelector(messages) {
+            const selector = document.getElementById('teacherChatStudentSelector');
+            const select = document.getElementById('teacherChatRecipientSelect');
+            const studentIds = {};
+
+            messages.forEach(function(msg) {
+                if (msg.sender_role === 'student' && !msg.is_mine) {
+                    studentIds[msg.sender_id] = msg.sender;
+                }
+            });
+
+            const ids = Object.keys(studentIds);
+            if (ids.length > 0) {
+                selector.classList.remove('hidden');
+                let options = '<option value="">— Всем студентам —</option>';
+                ids.forEach(function(id) {
+                    options += '<option value="' + id + '">' + studentIds[id] + '</option>';
+                });
+                select.innerHTML = options;
+            } else {
+                selector.classList.add('hidden');
+            }
+        }
+
+        function teacherRenderMessages(messages) {
+            const container = document.getElementById('teacherChatMessages');
+            if (!messages || messages.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-gray-500">Нет сообщений.</div>';
+                return;
+            }
+            const escapeHtml = function(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            };
+            container.innerHTML = messages.map(msg => {
+                const isMine = msg.is_mine;
+                const time = new Date(msg.timestamp).toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
+                const roleBadge = msg.sender_role === 'admin' ? '👑' : msg.sender_role === 'teacher' ? '👨‍🏫' : '🎓';
+                return '<div class="flex ' + (isMine ? 'justify-end' : 'justify-start') + '">' +
+                    '<div class="max-w-[75%]">' +
+                    '<div class="text-xs text-gray-500 mb-1 ' + (isMine ? 'text-right' : '') + '">' +
+                        (isMine ? 'Вы' : msg.sender) + ' ' + roleBadge +
+                        '<span class="ml-2">' + time + '</span>' +
+                    '</div>' +
+                    '<div class="px-4 py-2 rounded-xl ' +
+                        (isMine ? 'bg-emerald-700 text-white rounded-br-md' : 'bg-gray-800 text-gray-200 rounded-bl-md') +
+                        '">' +
+                        escapeHtml(msg.message_text) +
+                    '</div>' +
+                '</div></div>';
+            }).join('');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Enter key for teacher chat
+        document.addEventListener('DOMContentLoaded', function() {
+            const input = document.getElementById('teacherChatMessageInput');
+            if (input) {
+                input.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        teacherSendChatMessage();
+                    }
+                });
+            }
+        });
+
+        // =====================================================
+        // Initialize
+        // =====================================================
+        (function init() {
+            renderClasses();
+
+            if (!HAS_CLASS || !CLASS_DATA) {
+                // Show empty states and hide controls
+                document.getElementById('attendanceEmptyState').classList.remove('hidden');
+                document.getElementById('attendanceLayout').classList.add('hidden');
+                document.getElementById('qaEmptyState').classList.remove('hidden');
+                document.getElementById('questionsList').classList.add('hidden');
+                document.getElementById('homeworkEmptyState').classList.remove('hidden');
+                document.getElementById('homeworksList').classList.add('hidden');
+                document.getElementById('createHomeworkBtn').classList.add('hidden');
+            } else {
+                // Teacher has a class — load data normally
+                renderQuestions();
+                renderHomeworks();
+                initCalendar();
+                // Load attendance for today immediately
+                loadAttendanceForClass();
+            }
+
+            // Load chat messages on page load
+            teacherLoadChatMessages();
+        })();
+    </script>
+</body>
+</html>

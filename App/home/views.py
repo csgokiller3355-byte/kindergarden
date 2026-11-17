@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.admin.views.decorators import staff_member_required
@@ -8,18 +9,24 @@ from django.db.models.functions import TruncMonth
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from django.utils import timezone
 import json
 from .forms import RegisterForm, LoginForm
-from .models import User, Attendance, ProjectGrade, CustomMiniGame, Homework, ProjectInitiative, ProjectInitiativeMember, Feedback, DiscussionQuestion, DiscussionAnswer, CalendarTask, UserDocument, InitiativeSection, CursorStyle
-from .signals import seed_user_dashboard_data, seed_homework_for_user, seed_project_initiatives, seed_feedbacks, seed_faqs
+from .models import User, Attendance, ProjectGrade, CustomMiniGame, Homework, ProjectInitiative, ProjectInitiativeMember, Feedback, DiscussionQuestion, DiscussionAnswer, CalendarTask, UserDocument, InitiativeSection, CursorStyle, ShopItem, SchoolClass, ChatMessage
+from .signals import seed_user_dashboard_data, seed_homework_for_user, seed_project_initiatives, seed_feedbacks, seed_faqs, seed_shop_items, seed_materials
 
 
 def home(request):
     """Render the home page and handle user login."""
     if request.user.is_authenticated:
-        return redirect('dashboard')
+        # Role-based routing for already-authenticated users
+        if request.user.is_superuser or request.user.role == 'admin':
+            return redirect('admin_panel')
+        elif request.user.role == 'teacher':
+            return redirect('teacher_dashboard')
+        else:
+            return redirect('dashboard')
 
     error_message = None
     success_message = None
@@ -36,8 +43,11 @@ def home(request):
                 if user is not None:
                     login(request, user)
                     messages.success(request, f'Добро пожаловать, {user.username}!')
-                    if user.is_staff or user.is_superuser:
+                    # Role-based routing after login
+                    if user.is_superuser or user.role == 'admin':
                         return redirect('admin_panel')
+                    elif user.role == 'teacher':
+                        return redirect('teacher_dashboard')
                     else:
                         return redirect('dashboard')
                 else:
@@ -76,7 +86,13 @@ def home(request):
 def register(request):
     """Handle user registration via dedicated URL."""
     if request.user.is_authenticated:
-        return redirect('dashboard')
+        # Role-based routing for already-authenticated users
+        if request.user.is_superuser or request.user.role == 'admin':
+            return redirect('admin_panel')
+        elif request.user.role == 'teacher':
+            return redirect('teacher_dashboard')
+        else:
+            return redirect('dashboard')
 
     if request.method == 'POST':
         form = RegisterForm(request.POST)
@@ -98,11 +114,29 @@ def user_logout(request):
     messages.success(request, 'Вы успешно вышли из системы.')
     return redirect('home')
 
-@login_required
 @ensure_csrf_cookie
 def dashboard_view(request):
     """Render the student dashboard page with real data from the database."""
     user = request.user
+    is_guest = request.session.get('is_guest', False)
+    test_view_as = request.GET.get('test_view', '')
+
+    # If not authenticated and not guest, redirect to login
+    if not user.is_authenticated and not is_guest:
+        return redirect('home')
+
+    # Block teachers from accessing the student dashboard unless in test-view mode
+    if user.is_authenticated and user.role == 'teacher' and test_view_as != 'student':
+        return redirect('teacher_dashboard')
+
+    # Block admins from accessing the student dashboard unless in test-view mode
+    if user.is_authenticated and (user.is_superuser or user.role == 'admin') and test_view_as != 'student':
+        return redirect('admin_panel')
+
+    # For guest mode, create a virtual user-like object
+    if is_guest:
+        # Pass a minimal context for guest browsing
+        return render_guest_dashboard(request)
 
     # --- Auto-seed data if user has no attendance or grade records ---
     # This ensures users registered before signals were added (or whose data
@@ -112,6 +146,8 @@ def dashboard_view(request):
     seed_project_initiatives()
     seed_feedbacks()
     seed_faqs()
+    seed_shop_items()
+    seed_materials()
 
     # Refresh user instance from database in case seeding updated XP/rank
     user = User.objects.get(pk=user.pk)
@@ -235,8 +271,16 @@ def dashboard_view(request):
     # --- Q&A Discussion data ---
     questions = DiscussionQuestion.objects.all().prefetch_related('answers', 'answers__user', 'user')
 
+    # --- Shop items data ---
+    shop_items = ShopItem.objects.filter(is_active=True)
+
+    # --- Materials/Documents data ---
+    materials = UserDocument.objects.all().order_by('-uploaded_at')
+
     context = {
         'user': user,
+        'is_guest': False,
+        'test_view': test_view_as,
         # XP & Rank
         'user_xp': user_xp,
         'user_rank': user_rank,
@@ -281,6 +325,10 @@ def dashboard_view(request):
         'feedbacks': feedbacks,
         # Q&A
         'questions': questions,
+        # Shop
+        'shop_items': shop_items,
+        # Materials
+        'materials': materials,
     }
     return render(request, 'dashboard.html', context)
 
@@ -293,36 +341,50 @@ def admin_panel_view(request):
     # Build user data with stats
     user_list = []
     for u in users:
-        attendances = u.attendances.all()
-        grades = u.project_grades.all()
-        total_att = attendances.count()
-        present_count = attendances.filter(status='present').count()
-        late_count = attendances.filter(status='late').count()
-        absent_count = attendances.filter(status='absent').count()
-        attendance_rate = round((present_count / total_att) * 100) if total_att > 0 else 0
+        is_student = u.role == 'student'
 
-        total_grades = grades.count()
-        avg_grade = round(grades.aggregate(avg=Sum('grade'))['avg'] / total_grades, 1) if total_grades > 0 else 0
-        total_xp_earned = grades.aggregate(total=Sum('xp_earned'))['total'] or 0
+        if is_student:
+            attendances = u.attendances.all()
+            grades = u.project_grades.all()
+            total_att = attendances.count()
+            present_count = attendances.filter(status='present').count()
+            late_count = attendances.filter(status='late').count()
+            absent_count = attendances.filter(status='absent').count()
+            attendance_rate = round((present_count / total_att) * 100) if total_att > 0 else 0
+
+            total_grades = grades.count()
+            avg_grade = round(grades.aggregate(avg=Sum('grade'))['avg'] / total_grades, 1) if total_grades > 0 else 0
+            total_xp_earned = grades.aggregate(total=Sum('xp_earned'))['total'] or 0
+        else:
+            # Teachers and admins — no student metrics
+            total_att = 0
+            present_count = 0
+            late_count = 0
+            absent_count = 0
+            attendance_rate = 0
+            total_grades = 0
+            avg_grade = 0
+            total_xp_earned = 0
 
         user_list.append({
             'id': u.id,
             'username': u.username,
             'email': u.email,
             'full_name': u.get_full_name() or u.username,
-            'xp': u.xp,
-            'rank': u.rank,
+            'xp': u.xp if is_student else None,
+            'rank': u.rank if is_student else None,
+            'role': u.role,
             'max_xp': u.max_xp,
             'is_staff': u.is_staff,
             'is_active': u.is_active,
             'date_joined': u.date_joined.strftime('%Y-%m-%d'),
-            'attendance_rate': attendance_rate,
-            'present_count': present_count,
-            'late_count': late_count,
-            'absent_count': absent_count,
+            'attendance_rate': attendance_rate if is_student else None,
+            'present_count': present_count if is_student else None,
+            'late_count': late_count if is_student else None,
+            'absent_count': absent_count if is_student else None,
             'total_attendances': total_att,
-            'total_grades': total_grades,
-            'avg_grade': avg_grade,
+            'total_grades': total_grades if is_student else None,
+            'avg_grade': avg_grade if is_student else None,
             'total_xp_earned': total_xp_earned,
         })
 
@@ -1134,6 +1196,1126 @@ def load_public_game(request):
             'css_code': game.css_code,
             'js_code': game.js_code,
             'creator': game.user.get_full_name() or game.user.username,
+        })
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+# =============================================================================
+# Shop Purchase Endpoint
+# =============================================================================
+
+@login_required
+@require_POST
+def buy_shop_item(request):
+    """Purchase a shop item with coins via AJAX. Deducts coins from user balance."""
+    try:
+        data = json.loads(request.body)
+        item_id = data.get('item_id')
+
+        if not item_id:
+            return JsonResponse({'status': 'error', 'message': 'ID товара не указан.'}, status=400)
+
+        item = get_object_or_404(ShopItem, id=item_id, is_active=True)
+        user = request.user
+
+        if user.coins < item.price:
+            return JsonResponse({
+                'status': 'error',
+                'message': f'Недостаточно монеток! Нужно {item.price}, а у вас {user.coins}.',
+                'coins': user.coins,
+            }, status=400)
+
+        # Deduct coins
+        user.coins -= item.price
+        user.save(update_fields=['coins'])
+
+        return JsonResponse({
+            'status': 'ok',
+            'message': f'Товар "{item.name}" успешно куплен! Осталось {user.coins} монеток.',
+            'coins': user.coins,
+            'item_name': item.name,
+        })
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+# =============================================================================
+# Content Management Endpoints (Admin Panel)
+# =============================================================================
+
+@staff_member_required
+def admin_list_materials(request):
+    """Return all materials (UserDocument) for the admin content management tab."""
+    try:
+        materials = UserDocument.objects.all().order_by('-uploaded_at')
+        items = []
+        for m in materials:
+            items.append({
+                'id': m.id,
+                'title': m.title,
+                'file_url': m.file_url or '',
+                'content_blocks': m.content_blocks or [],
+                'uploaded_at': m.uploaded_at.isoformat(),
+            })
+        return JsonResponse({'status': 'ok', 'count': len(items), 'materials': items})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@staff_member_required
+@require_POST
+def admin_create_material(request):
+    """Create a new material (UserDocument) via AJAX."""
+    try:
+        data = json.loads(request.body)
+        title = data.get('title', '').strip()
+        if not title:
+            return JsonResponse({'status': 'error', 'message': 'Название обязательно.'}, status=400)
+
+        material = UserDocument.objects.create(
+            title=title,
+            file_url=data.get('file_url', '').strip() or None,
+            content_blocks=data.get('content_blocks') or [],
+        )
+        return JsonResponse({
+            'status': 'ok',
+            'message': f'Материал "{title}" создан!',
+            'id': material.id,
+        })
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@staff_member_required
+@require_POST
+def admin_update_material(request):
+    """Update an existing material (UserDocument) via AJAX."""
+    try:
+        data = json.loads(request.body)
+        material_id = data.get('material_id')
+        if not material_id:
+            return JsonResponse({'status': 'error', 'message': 'ID материала не указан.'}, status=400)
+
+        material = get_object_or_404(UserDocument, id=material_id)
+        title = data.get('title', '').strip()
+        if not title:
+            return JsonResponse({'status': 'error', 'message': 'Название обязательно.'}, status=400)
+
+        material.title = title
+        file_url = data.get('file_url', '').strip()
+        material.file_url = file_url if file_url else None
+        if 'content_blocks' in data:
+            material.content_blocks = data['content_blocks']
+        material.save()
+
+        return JsonResponse({'status': 'ok', 'message': f'Материал "{title}" обновлён!'})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@staff_member_required
+@require_POST
+def admin_delete_material(request):
+    """Delete a material (UserDocument) via AJAX."""
+    try:
+        data = json.loads(request.body)
+        material_id = data.get('material_id')
+        if not material_id:
+            return JsonResponse({'status': 'error', 'message': 'ID материала не указан.'}, status=400)
+
+        material = get_object_or_404(UserDocument, id=material_id)
+        title = material.title
+        material.delete()
+        return JsonResponse({'status': 'ok', 'message': f'Материал "{title}" удалён!'})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@staff_member_required
+def admin_list_homeworks(request):
+    """Return all homeworks for the admin content management tab."""
+    try:
+        homeworks = Homework.objects.all().select_related('user').order_by('-created_at')
+        items = []
+        for hw in homeworks:
+            items.append({
+                'id': hw.id,
+                'title': hw.title,
+                'description': hw.description or '',
+                'content_blocks': hw.content_blocks or [],
+                'is_global': hw.is_global,
+                'status': hw.status,
+                'grade': hw.grade or '',
+                'deadline': hw.deadline.isoformat() if hw.deadline else '',
+                'user': hw.user.get_full_name() or hw.user.username,
+                'created_at': hw.created_at.isoformat(),
+            })
+        return JsonResponse({'status': 'ok', 'count': len(items), 'homeworks': items})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@staff_member_required
+@require_POST
+def admin_create_homework(request):
+    """Create a new homework assignment via AJAX."""
+    try:
+        data = json.loads(request.body)
+        title = data.get('title', '').strip()
+        if not title:
+            return JsonResponse({'status': 'error', 'message': 'Название обязательно.'}, status=400)
+
+        # For global homeworks, assign to the admin user as the creator
+        homework = Homework.objects.create(
+            user=request.user,
+            title=title,
+            description=data.get('description', '').strip(),
+            content_blocks=data.get('content_blocks') or [],
+            is_global=data.get('is_global', False),
+            status=data.get('status', 'process'),
+            deadline=data.get('deadline') or None,
+        )
+        return JsonResponse({
+            'status': 'ok',
+            'message': f'Задание "{title}" создано!',
+            'id': homework.id,
+        })
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@staff_member_required
+@require_POST
+def admin_update_homework(request):
+    """Update an existing homework assignment via AJAX."""
+    try:
+        data = json.loads(request.body)
+        homework_id = data.get('homework_id')
+        if not homework_id:
+            return JsonResponse({'status': 'error', 'message': 'ID задания не указан.'}, status=400)
+
+        homework = get_object_or_404(Homework, id=homework_id)
+        title = data.get('title', '').strip()
+        if not title:
+            return JsonResponse({'status': 'error', 'message': 'Название обязательно.'}, status=400)
+
+        homework.title = title
+        homework.description = data.get('description', '').strip()
+        if 'content_blocks' in data:
+            homework.content_blocks = data['content_blocks']
+        homework.is_global = data.get('is_global', False)
+        if 'status' in data:
+            homework.status = data['status']
+        if 'deadline' in data:
+            homework.deadline = data['deadline'] or None
+        homework.save()
+
+        return JsonResponse({'status': 'ok', 'message': f'Задание "{title}" обновлено!'})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@staff_member_required
+@require_POST
+def admin_delete_homework(request):
+    """Delete a homework assignment via AJAX."""
+    try:
+        data = json.loads(request.body)
+        homework_id = data.get('homework_id')
+        if not homework_id:
+            return JsonResponse({'status': 'error', 'message': 'ID задания не указан.'}, status=400)
+
+        homework = get_object_or_404(Homework, id=homework_id)
+        title = homework.title
+        homework.delete()
+        return JsonResponse({'status': 'ok', 'message': f'Задание "{title}" удалено!'})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+# =============================================================================
+# Teacher Dashboard & Endpoints
+# =============================================================================
+
+def _is_teacher_or_admin(user):
+    """Check if user is a teacher or admin."""
+    return user.is_authenticated and (user.role in ('teacher', 'admin') or user.is_superuser)
+
+
+@login_required
+def teacher_dashboard_view(request):
+    """Render the teacher dashboard with the teacher's single assigned class, students, attendance, Q&A, and homework."""
+    if not _is_teacher_or_admin(request.user):
+        return redirect('dashboard')
+
+    user = request.user
+    today = date.today()
+
+    # Each teacher is bound to exactly one class via OneToOneField
+    # Admins/superusers can also see their assigned class (if any)
+    assigned_class = None
+    if user.role == 'admin' or user.is_superuser:
+        # Admins see all classes in a list for inspection, but still have a single "active" class concept
+        # For simplicity, if admin has no taught_class, show the first class
+        assigned_class = getattr(user, 'taught_class', None)
+        if not assigned_class:
+            assigned_class = SchoolClass.objects.first()
+    else:
+        # Teacher — get their single assigned class
+        assigned_class = getattr(user, 'taught_class', None)
+
+    # If no class assigned, pass empty state
+    if assigned_class:
+        students = list(assigned_class.students.all().values('id', 'username', 'first_name', 'last_name', 'xp', 'rank'))
+        all_student_ids = {s['id'] for s in students}
+
+        class_data = {
+            'id': assigned_class.id,
+            'name': assigned_class.name,
+            'description': assigned_class.description or '',
+            'teacher': assigned_class.teacher.get_full_name() if assigned_class.teacher else '—',
+            'students': students,
+            'student_count': len(students),
+        }
+
+        # Fetch attendance records for students in teacher's class (today)
+        attendance_records = {}
+        attendances = Attendance.objects.filter(
+            user_id__in=all_student_ids,
+            date=today
+        ).select_related('user')
+        for att in attendances:
+            attendance_records[att.user_id] = {
+                'id': att.id,
+                'status': att.status,
+                'session_name': att.session_name,
+            }
+
+        # Fetch Q&A questions from students in teacher's class
+        questions = []
+        qs = DiscussionQuestion.objects.filter(
+            user_id__in=all_student_ids
+        ).prefetch_related('answers', 'answers__user', 'user').order_by('-created_at')[:30]
+        for q in qs:
+            answers = []
+            for a in q.answers.all():
+                answers.append({
+                    'id': a.id,
+                    'content': a.content,
+                    'is_official': a.is_official,
+                    'user': a.user.get_full_name() or a.user.username,
+                    'created_at': a.created_at.isoformat(),
+                })
+            questions.append({
+                'id': q.id,
+                'title': q.title,
+                'content': q.content,
+                'user': q.user.get_full_name() or q.user.username,
+                'created_at': q.created_at.isoformat(),
+                'answers': answers,
+            })
+
+        # Fetch homework submissions from students in teacher's class
+        homeworks = []
+        hws = Homework.objects.filter(
+            user_id__in=all_student_ids
+        ).select_related('user').order_by('-created_at')[:30]
+        for hw in hws:
+            homeworks.append({
+                'id': hw.id,
+                'title': hw.title,
+                'status': hw.status,
+                'grade': hw.grade or '',
+                'user': hw.user.get_full_name() or hw.user.username,
+                'submitted_at': hw.submitted_at.isoformat() if hw.submitted_at else '',
+                'deadline': hw.deadline.isoformat() if hw.deadline else '',
+                'created_at': hw.created_at.isoformat(),
+            })
+    else:
+        # No class assigned — empty state
+        class_data = None
+        questions = []
+        homeworks = []
+        attendance_records = {}
+
+    context = {
+        'user': user,
+        'class_data': json.dumps(class_data),
+        'has_class': assigned_class is not None,
+        'questions': json.dumps(questions),
+        'homeworks': json.dumps(homeworks),
+        'attendance_records': json.dumps(attendance_records),
+        'today_str': today.isoformat(),
+    }
+    return render(request, 'teacher_dashboard.html', context)
+
+
+@login_required
+@require_POST
+def teacher_mark_attendance(request):
+    """Mark attendance for a student on a given date."""
+    if not _is_teacher_or_admin(request.user):
+        return JsonResponse({'status': 'error', 'message': 'Доступ запрещён.'}, status=403)
+
+    try:
+        data = json.loads(request.body)
+        student_id = data.get('student_id')
+        status = data.get('status', 'present')
+        session_name = data.get('session_name', '').strip()
+        att_date = data.get('date', date.today().isoformat())
+
+        if status not in ('present', 'late', 'absent'):
+            return JsonResponse({'status': 'error', 'message': 'Неверный статус.'}, status=400)
+
+        student = get_object_or_404(User, id=student_id)
+
+        # Check if teacher has access to this student
+        if request.user.role != 'admin' and not request.user.is_superuser:
+            teacher_class = getattr(request.user, 'taught_class', None)
+            if not teacher_class or not teacher_class.students.filter(id=student.id).exists():
+                return JsonResponse({'status': 'error', 'message': 'Студент не в вашем классе.'}, status=403)
+
+        # Update or create attendance record
+        attendance, created = Attendance.objects.update_or_create(
+            user=student,
+            date=att_date,
+            defaults={'status': status, 'session_name': session_name}
+        )
+
+        return JsonResponse({
+            'status': 'ok',
+            'message': f'Посещаемость для {student.get_full_name() or student.username} обновлена.',
+            'attendance_id': attendance.id,
+        })
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@login_required
+@require_POST
+def teacher_answer_question(request):
+    """Allow teacher to post an official answer to a student's question."""
+    if not _is_teacher_or_admin(request.user):
+        return JsonResponse({'status': 'error', 'message': 'Доступ запрещён.'}, status=403)
+
+    try:
+        data = json.loads(request.body)
+        question_id = data.get('question_id')
+        content = data.get('content', '').strip()
+
+        if not content:
+            return JsonResponse({'status': 'error', 'message': 'Ответ не может быть пустым.'}, status=400)
+
+        question = get_object_or_404(DiscussionQuestion, id=question_id)
+
+        # Check if teacher has access to this question's student
+        if request.user.role != 'admin' and not request.user.is_superuser:
+            teacher_class = getattr(request.user, 'taught_class', None)
+            if not teacher_class or not teacher_class.students.filter(id=question.user.id).exists():
+                return JsonResponse({'status': 'error', 'message': 'Вопрос не из вашего класса.'}, status=403)
+
+        answer = DiscussionAnswer.objects.create(
+            question=question,
+            user=request.user,
+            content=content,
+            is_official=True,
+        )
+
+        return JsonResponse({
+            'status': 'ok',
+            'message': 'Ответ опубликован!',
+            'answer_id': answer.id,
+        })
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@login_required
+def teacher_get_attendance(request):
+    """Return attendance records for a specific class and date."""
+    if not _is_teacher_or_admin(request.user):
+        return JsonResponse({'status': 'error', 'message': 'Доступ запрещён.'}, status=403)
+
+    try:
+        class_id = request.GET.get('class_id')
+        att_date = request.GET.get('date', date.today().isoformat())
+
+        school_class = get_object_or_404(SchoolClass, id=class_id)
+
+        # Check teacher access
+        if request.user.role != 'admin' and not request.user.is_superuser:
+            teacher_class = getattr(request.user, 'taught_class', None)
+            if not teacher_class or teacher_class.id != school_class.id:
+                return JsonResponse({'status': 'error', 'message': 'Доступ запрещён.'}, status=403)
+
+        students = school_class.students.all().prefetch_related('attendances')
+        records = {}
+        for student in students:
+            att = Attendance.objects.filter(user=student, date=att_date).first()
+            records[student.id] = {
+                'id': att.id if att else None,
+                'status': att.status if att else '',
+                'session_name': att.session_name if att else '',
+                'name': student.get_full_name() or student.username,
+            }
+
+        return JsonResponse({'status': 'ok', 'records': records})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+# =============================================================================
+# Admin Panel — Users & Classes Management Endpoints
+# =============================================================================
+
+@staff_member_required
+@require_POST
+def admin_create_user(request):
+    """Create a new user (student or teacher) via AJAX."""
+    try:
+        data = json.loads(request.body)
+        username = data.get('username', '').strip()
+        full_name = data.get('full_name', '').strip()
+        email = data.get('email', '').strip()
+        password = data.get('password', '')
+        role = data.get('role', 'student')
+
+        if not username or not password:
+            return JsonResponse({'status': 'error', 'message': 'Логин и пароль обязательны.'}, status=400)
+
+        if User.objects.filter(username=username).exists():
+            return JsonResponse({'status': 'error', 'message': 'Пользователь с таким логином уже существует.'}, status=400)
+
+        first_name = ''
+        last_name = ''
+        if full_name:
+            parts = full_name.split(maxsplit=1)
+            first_name = parts[0]
+            last_name = parts[1] if len(parts) > 1 else ''
+
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            first_name=first_name,
+            last_name=last_name,
+            password=password,
+            role=role,
+        )
+
+        return JsonResponse({
+            'status': 'ok',
+            'message': f'Пользователь "{username}" создан!',
+            'id': user.id,
+        })
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@staff_member_required
+@require_POST
+def admin_delete_user(request):
+    """Delete a user via AJAX."""
+    try:
+        data = json.loads(request.body)
+        user_id = data.get('user_id')
+        user = get_object_or_404(User, id=user_id)
+
+        # Prevent self-deletion
+        if user.id == request.user.id:
+            return JsonResponse({'status': 'error', 'message': 'Нельзя удалить себя.'}, status=400)
+
+        username = user.username
+        user.delete()
+        return JsonResponse({'status': 'ok', 'message': f'Пользователь "{username}" удалён.'})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@staff_member_required
+def admin_list_users(request):
+    """Return all users for the Users & Classes management tab."""
+    try:
+        users = User.objects.all().order_by('-date_joined')
+        items = []
+        for u in users:
+            items.append({
+                'id': u.id,
+                'username': u.username,
+                'full_name': u.get_full_name() or u.username,
+                'email': u.email,
+                'role': u.role,
+                'is_active': u.is_active,
+                'is_staff': u.is_staff,
+                'date_joined': u.date_joined.isoformat(),
+            })
+        return JsonResponse({'status': 'ok', 'count': len(items), 'users': items})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@staff_member_required
+@require_POST
+def admin_create_class(request):
+    """Create a new SchoolClass via AJAX. If a teacher is assigned and already has a class, reassign them cleanly."""
+    try:
+        data = json.loads(request.body)
+        name = data.get('name', '').strip()
+        if not name:
+            return JsonResponse({'status': 'error', 'message': 'Название класса обязательно.'}, status=400)
+
+        teacher_id = data.get('teacher_id')
+        teacher = None
+        if teacher_id:
+            teacher = get_object_or_404(User, id=teacher_id)
+            # Enforce single-class-per-teacher: if teacher already has a class, clear it
+            try:
+                old_class = teacher.taught_class
+                if old_class:
+                    old_class.teacher = None
+                    old_class.save(update_fields=['teacher'])
+            except SchoolClass.DoesNotExist:
+                pass
+
+        school_class = SchoolClass.objects.create(
+            name=name,
+            teacher=teacher,
+            description=data.get('description', '').strip(),
+        )
+
+        # Add students
+        student_ids = data.get('student_ids', [])
+        for sid in student_ids:
+            student = User.objects.filter(id=sid, role='student').first()
+            if student:
+                school_class.students.add(student)
+
+        return JsonResponse({
+            'status': 'ok',
+            'message': f'Класс "{name}" создан!',
+            'id': school_class.id,
+        })
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@staff_member_required
+@require_POST
+def admin_update_class(request):
+    """Update a SchoolClass (change teacher, add/remove students). Enforces single-class-per-teacher."""
+    try:
+        data = json.loads(request.body)
+        class_id = data.get('class_id')
+        school_class = get_object_or_404(SchoolClass, id=class_id)
+
+        name = data.get('name', '').strip()
+        if name:
+            school_class.name = name
+
+        description = data.get('description', '').strip()
+        school_class.description = description
+
+        teacher_id = data.get('teacher_id')
+        if teacher_id:
+            new_teacher = get_object_or_404(User, id=teacher_id)
+            # Enforce single-class-per-teacher: if teacher already has another class, clear it
+            try:
+                old_class = new_teacher.taught_class
+                if old_class and old_class.id != class_id:
+                    old_class.teacher = None
+                    old_class.save(update_fields=['teacher'])
+            except SchoolClass.DoesNotExist:
+                pass
+            school_class.teacher = new_teacher
+        else:
+            school_class.teacher = None
+
+        school_class.save()
+
+        # Update students
+        if 'student_ids' in data:
+            school_class.students.set([])
+            for sid in data['student_ids']:
+                student = User.objects.filter(id=sid, role='student').first()
+                if student:
+                    school_class.students.add(student)
+
+        return JsonResponse({'status': 'ok', 'message': f'Класс "{school_class.name}" обновлён!'})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@staff_member_required
+@require_POST
+def admin_delete_class(request):
+    """Delete a SchoolClass via AJAX."""
+    try:
+        data = json.loads(request.body)
+        class_id = data.get('class_id')
+        school_class = get_object_or_404(SchoolClass, id=class_id)
+        name = school_class.name
+        school_class.delete()
+        return JsonResponse({'status': 'ok', 'message': f'Класс "{name}" удалён.'})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@staff_member_required
+def admin_list_classes(request):
+    """Return all SchoolClasses for the Users & Classes management tab."""
+    try:
+        classes = SchoolClass.objects.all().prefetch_related('students', 'teacher')
+        items = []
+        for cls in classes:
+            students = list(cls.students.all().values('id', 'username', 'first_name', 'last_name'))
+            items.append({
+                'id': cls.id,
+                'name': cls.name,
+                'description': cls.description or '',
+                'teacher_id': cls.teacher.id if cls.teacher else None,
+                'teacher_name': cls.teacher.get_full_name() if cls.teacher else '—',
+                'students': students,
+                'student_count': len(students),
+                'created_at': cls.created_at.isoformat(),
+            })
+        return JsonResponse({'status': 'ok', 'count': len(items), 'classes': items})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+# =============================================================================
+# Teacher Homework Management Endpoints
+# =============================================================================
+
+@login_required
+@require_POST
+def teacher_create_homework(request):
+    """Allow teacher to create a homework assignment for their class(es)."""
+    if not _is_teacher_or_admin(request.user):
+        return JsonResponse({'status': 'error', 'message': 'Доступ запрещён.'}, status=403)
+
+    try:
+        data = json.loads(request.body)
+        title = data.get('title', '').strip()
+        if not title:
+            return JsonResponse({'status': 'error', 'message': 'Название обязательно.'}, status=400)
+
+        deadline_str = data.get('deadline', '').strip()
+        deadline = None
+        if deadline_str:
+            try:
+                deadline = datetime.strptime(deadline_str, '%Y-%m-%dT%H:%M')
+            except ValueError:
+                return JsonResponse({'status': 'error', 'message': 'Неверный формат дедлайна.'}, status=400)
+
+        content_blocks = data.get('content_blocks', [])
+        class_id = data.get('class_id')
+
+        # If targeting a specific class, create homework for each student
+        if class_id:
+            school_class = get_object_or_404(SchoolClass, id=class_id)
+            # Check teacher access
+            if request.user.role != 'admin' and not request.user.is_superuser:
+                teacher_class = getattr(request.user, 'taught_class', None)
+                if not teacher_class or teacher_class.id != school_class.id:
+                    return JsonResponse({'status': 'error', 'message': 'Это не ваш класс.'}, status=403)
+
+            students = school_class.students.all()
+            created_count = 0
+            for student in students:
+                Homework.objects.create(
+                    user=student,
+                    title=title,
+                    description=data.get('description', '').strip(),
+                    content_blocks=content_blocks,
+                    deadline=deadline,
+                    status='process',
+                )
+                created_count += 1
+
+            return JsonResponse({
+                'status': 'ok',
+                'message': f'Задание "{title}" создано для {created_count} студентов!',
+            })
+        else:
+            # Create a global homework (no specific class)
+            Homework.objects.create(
+                user=request.user,  # teacher as owner for global homework
+                title=title,
+                description=data.get('description', '').strip(),
+                content_blocks=content_blocks,
+                deadline=deadline,
+                status='process',
+                is_global=True,
+            )
+            return JsonResponse({
+                'status': 'ok',
+                'message': f'Глобальное задание "{title}" создано!',
+            })
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@login_required
+@require_POST
+def teacher_delete_homework(request):
+    """Allow teacher to delete homework they created for their classes."""
+    if not _is_teacher_or_admin(request.user):
+        return JsonResponse({'status': 'error', 'message': 'Доступ запрещён.'}, status=403)
+
+    try:
+        data = json.loads(request.body)
+        homework_id = data.get('homework_id')
+        homework = get_object_or_404(Homework, id=homework_id)
+
+        # Check if teacher has access to this homework's student
+        if request.user.role != 'admin' and not request.user.is_superuser:
+            teacher_class = getattr(request.user, 'taught_class', None)
+            if not teacher_class or not teacher_class.students.filter(id=homework.user.id).exists():
+                return JsonResponse({'status': 'error', 'message': 'Задание не из вашего класса.'}, status=403)
+
+        title = homework.title
+        homework.delete()
+        return JsonResponse({'status': 'ok', 'message': f'Задание "{title}" удалено.'})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@login_required
+def teacher_list_homeworks(request):
+    """Return all homework assignments for students in teacher's classes, grouped by assignment."""
+    if not _is_teacher_or_admin(request.user):
+        return JsonResponse({'status': 'error', 'message': 'Доступ запрещён.'}, status=403)
+
+    try:
+        # Get all student IDs in teacher's classes
+        if request.user.role == 'admin' or request.user.is_superuser:
+            classes = SchoolClass.objects.all()
+        else:
+            teacher_class = getattr(request.user, 'taught_class', None)
+            classes = [teacher_class] if teacher_class else []
+
+        all_student_ids = set()
+        for cls in classes:
+            all_student_ids.update(cls.students.values_list('id', flat=True))
+
+        homeworks = []
+        if all_student_ids:
+            hws = Homework.objects.filter(
+                user_id__in=all_student_ids
+            ).select_related('user').order_by('-created_at')[:50]
+            for hw in hws:
+                homeworks.append({
+                    'id': hw.id,
+                    'title': hw.title,
+                    'status': hw.status,
+                    'grade': hw.grade or '',
+                    'user_id': hw.user.id,
+                    'user': hw.user.get_full_name() or hw.user.username,
+                    'submitted_at': hw.submitted_at.isoformat() if hw.submitted_at else '',
+                    'deadline': hw.deadline.isoformat() if hw.deadline else '',
+                    'created_at': hw.created_at.isoformat(),
+                    'content_blocks': hw.content_blocks or [],
+                })
+
+        return JsonResponse({'status': 'ok', 'homeworks': homeworks})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+# =============================================================================
+# Guest Mode
+# =============================================================================
+
+def guest_login(request):
+    """Login as a guest without an account — sets session flag and redirects to dashboard."""
+    request.session['is_guest'] = True
+    return redirect('dashboard')
+
+
+def render_guest_dashboard(request):
+    """Render the student dashboard for a guest user with placeholder data."""
+    # Create a fake user-like object for template rendering
+    class GuestUser:
+        username = 'Гость'
+        first_name = ''
+        last_name = ''
+        email = ''
+        xp = 0
+        rank = 'Гость'
+        max_xp = 1000
+        coins = 0
+        streak_days = 0
+        role = 'guest'
+        is_authenticated = False
+        is_superuser = False
+        is_staff = False
+        is_active = True
+
+        def get_full_name(self):
+            return 'Гость'
+
+        def get_xp_percentage(self):
+            return 0
+
+        def get_next_rank_name(self):
+            return '—'
+
+    guest = GuestUser()
+
+    context = {
+        'user': guest,
+        'is_guest': True,
+        'test_view': '',
+        'user_xp': 0,
+        'user_rank': 'Гость',
+        'user_max_xp': 1000,
+        'xp_percentage': 0,
+        'next_rank_name': '—',
+        'total_sessions': 0,
+        'present_count': 0,
+        'late_count': 0,
+        'absent_count': 0,
+        'present_pct': 0,
+        'late_pct': 0,
+        'absent_pct': 0,
+        'attendance_rate': 0,
+        'grades': [],
+        'total_grades': 0,
+        'grade_5_count': 0,
+        'grade_4_count': 0,
+        'grade_3_count': 0,
+        'grade_2_count': 0,
+        'grade_5_pct': 0,
+        'grade_4_pct': 0,
+        'grade_3_pct': 0,
+        'grade_2_pct': 0,
+        'chart_columns': [],
+        'stream_ranking_others': [],
+        'group_ranking_others': [],
+        'homework_checking': [],
+        'homework_graded': [],
+        'homework_process': [],
+        'homework_checking_count': 0,
+        'homework_graded_count': 0,
+        'homework_process_count': 0,
+        'project_initiatives': ProjectInitiative.objects.all().prefetch_related('sections')[:5],
+        'user_joined_initiative_ids': [],
+        'feedbacks': Feedback.objects.all()[:10],
+        'questions': DiscussionQuestion.objects.prefetch_related('answers', 'answers__user', 'user')[:10],
+        'shop_items': ShopItem.objects.filter(is_active=True),
+        'materials': UserDocument.objects.all().order_by('-uploaded_at')[:10],
+    }
+    return render(request, 'dashboard.html', context)
+
+
+# =============================================================================
+# Test View Endpoints
+# =============================================================================
+
+@login_required
+def test_view_student(request):
+    """Allow admin/teacher to view the student dashboard in test mode."""
+    if not (request.user.is_authenticated and (request.user.is_superuser or request.user.role in ('admin', 'teacher'))):
+        return redirect('dashboard')
+    # Redirect to dashboard with test_view query parameter
+    return redirect('%s?test_view=student' % reverse('dashboard'))
+
+
+@login_required
+def test_view_teacher(request):
+    """Allow admin to view the teacher dashboard in test mode."""
+    if not (request.user.is_authenticated and (request.user.is_superuser or request.user.role == 'admin')):
+        return redirect('dashboard')
+    # Set session flag and redirect
+    request.session['test_view_teacher'] = True
+    return redirect('teacher_dashboard')
+
+
+# =============================================================================
+# Chat Endpoints
+# =============================================================================
+
+@login_required
+@require_POST
+def chat_send_message(request):
+    """Send a chat message via AJAX."""
+    try:
+        data = json.loads(request.body)
+        room = data.get('room', 'support')
+        message_text = data.get('message_text', '').strip()
+        recipient_id = data.get('recipient_id')
+
+        if not message_text:
+            return JsonResponse({'status': 'error', 'message': 'Сообщение не может быть пустым.'}, status=400)
+
+        # Validate room type
+        if room not in ('support', 'teacher'):
+            return JsonResponse({'status': 'error', 'message': 'Неверный тип комнаты.'}, status=400)
+
+        # Determine recipient based on room type and explicit recipient_id
+        recipient = None
+
+        # If recipient_id is explicitly provided, use it (for replies)
+        if recipient_id:
+            recipient = User.objects.filter(id=recipient_id).first()
+        elif request.user.role == 'student':
+            # Student sending to a room — auto-resolve recipient
+            if room == 'teacher':
+                # Message to teacher — find the student's class teacher
+                classes = getattr(request.user, 'classes', None)
+                if classes:
+                    teacher = classes.first().teacher if classes.first() else None
+                    if teacher:
+                        recipient = teacher
+            # For support room, recipient stays None (broadcast to all admins)
+        elif request.user.role in ('admin', 'teacher') or request.user.is_superuser:
+            # Admin/teacher sending — if no explicit recipient, it's a broadcast
+            pass
+
+        msg = ChatMessage.objects.create(
+            sender=request.user,
+            recipient=recipient,
+            room=room,
+            message_text=message_text,
+        )
+
+        return JsonResponse({
+            'status': 'ok',
+            'message_id': msg.id,
+            'timestamp': msg.timestamp.isoformat(),
+        })
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@login_required
+def chat_load_messages(request):
+    """Load chat messages for a specific room."""
+    try:
+        room = request.GET.get('room', 'support')
+        try:
+            limit = int(request.GET.get('limit', 50))
+        except (ValueError, TypeError):
+            limit = 50
+
+        # Validate room type
+        if room not in ('support', 'teacher'):
+            room = 'support'
+
+        user_role = getattr(request.user, 'role', None) or ''
+        is_admin_or_teacher = request.user.is_superuser or user_role in ('admin', 'teacher')
+
+        if is_admin_or_teacher:
+            # Admin/teacher/superuser sees all messages in the room
+            if user_role == 'teacher':
+                teacher_class = getattr(request.user, 'taught_class', None)
+                if teacher_class and room == 'teacher':
+                    student_ids = list(teacher_class.students.values_list('id', flat=True))
+                    qs = ChatMessage.objects.filter(
+                        Q(sender_id__in=student_ids, room=room) |
+                        Q(sender=request.user, room=room) |
+                        Q(recipient=request.user, room=room)
+                    ).select_related('sender', 'recipient').order_by('timestamp')
+                else:
+                    qs = ChatMessage.objects.filter(
+                        room=room,
+                        sender__role='student'
+                    ).select_related('sender', 'recipient').order_by('timestamp')
+            else:
+                # Admin sees all messages in the room
+                qs = ChatMessage.objects.filter(
+                    room=room
+                ).select_related('sender', 'recipient').order_by('timestamp')
+
+            # Mark messages as read (before slicing)
+            qs.filter(recipient=request.user, is_read=False).update(is_read=True)
+            messages = qs[:limit]
+        else:
+            # Student sees messages they sent and messages from staff/teachers
+            messages = ChatMessage.objects.filter(
+                Q(sender=request.user, room=room) |
+                Q(recipient=request.user, room=room) |
+                Q(room=room, sender__role__in=('admin', 'teacher'), recipient__isnull=True)
+            ).select_related('sender', 'recipient').order_by('timestamp')[:limit]
+
+        items = []
+        for msg in messages:
+            items.append({
+                'id': msg.id,
+                'sender': msg.sender.get_full_name() or msg.sender.username,
+                'sender_id': msg.sender.id,
+                'sender_role': msg.sender.role,
+                'message_text': msg.message_text,
+                'timestamp': msg.timestamp.isoformat(),
+                'is_mine': msg.sender.id == request.user.id,
+                'is_read': msg.is_read,
+                'recipient_id': msg.recipient.id if msg.recipient else None,
+            })
+
+        return JsonResponse({'status': 'ok', 'messages': items})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@login_required
+def chat_unread_count(request):
+    """Return unread message count for the current user."""
+    try:
+        if request.user.role == 'student':
+            count = ChatMessage.objects.filter(
+                recipient=request.user,
+                is_read=False
+            ).count()
+        elif request.user.role in ('admin', 'teacher') or request.user.is_superuser:
+            # Count unread messages sent by students to this user
+            count = ChatMessage.objects.filter(
+                recipient=request.user,
+                is_read=False
+            ).count()
+        else:
+            count = 0
+
+        return JsonResponse({'status': 'ok', 'unread_count': count})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@login_required
+@require_POST
+def chat_reply_message(request):
+    """Allow admin/teacher to reply to a student's chat message."""
+    try:
+        if not (request.user.is_authenticated and (request.user.is_superuser or request.user.role in ('admin', 'teacher'))):
+            return JsonResponse({'status': 'error', 'message': 'Доступ запрещён.'}, status=403)
+
+        data = json.loads(request.body)
+        room = data.get('room', 'support')
+        message_text = data.get('message_text', '').strip()
+        recipient_id = data.get('recipient_id')
+
+        if not message_text:
+            return JsonResponse({'status': 'error', 'message': 'Сообщение не может быть пустым.'}, status=400)
+
+        # Validate room type
+        if room not in ('support', 'teacher'):
+            return JsonResponse({'status': 'error', 'message': 'Неверный тип комнаты.'}, status=400)
+
+        recipient = None
+        if recipient_id:
+            recipient = User.objects.filter(id=recipient_id).first()
+
+        msg = ChatMessage.objects.create(
+            sender=request.user,
+            recipient=recipient,
+            room=room,
+            message_text=message_text,
+        )
+
+        return JsonResponse({
+            'status': 'ok',
+            'message_id': msg.id,
+            'timestamp': msg.timestamp.isoformat(),
         })
     except Exception as e:
         return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
