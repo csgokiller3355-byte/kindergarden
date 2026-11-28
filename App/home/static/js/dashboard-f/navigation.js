@@ -24,9 +24,15 @@ export function initNavigation() {
                 currentActive.classList.remove('tab-visible');
             }
 
-            // Update nav active state
-            navItems.forEach(nav => nav.classList.remove('active'));
+            // Update nav active state — top nav style
+            navItems.forEach(nav => {
+                nav.classList.remove('active');
+                nav.style.backgroundColor = '';
+                nav.style.color = 'var(--text-sidebar)';
+            });
             item.classList.add('active');
+            item.style.backgroundColor = 'var(--bg-sidebar-hover)';
+            item.style.color = 'var(--text-sidebar-active)';
 
             // After a short delay, switch tabs and fade in the new one
             setTimeout(() => {

@@ -1,27 +1,45 @@
-<header class="top-header flex flex-col md:flex-row justify-between items-start md:items-center gap-4 px-8 py-6 border-b sticky top-0 z-40" style="border-color: var(--border-header);">
-    <div class="user-greeting">
-        <h2 class="text-2xl font-bold" style="color: var(--text-heading);">Привет, <span id="username-display">{{ user.username }}</span>! </h2>
-        <p class="text-sm" style="color: var(--text-muted);">Добро пожаловать обратно на платформу EduDash.</p>
-    </div>
-    <div class="flex items-center gap-3 flex-wrap">
-        <div class="inline-flex items-center space-x-2 px-4 py-2 rounded-xl border" style="background-color: var(--bg-pill); border-color: var(--border-card);">
-            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-400 text-amber-950 font-bold text-[10px] border border-amber-300 shadow-sm" style="font-family: monospace;">¢</span>
-            <span class="text-sm font-bold" style="color: var(--text-pill);" id="header-coins">{{ user.coins }} монеток</span>
+<header class="top-header flex flex-col justify-between items-start gap-4 px-6 py-4 border-b sticky top-0 z-40" style="border-color: var(--border-header); background-color: var(--bg-header);">
+    <!-- Верхний ряд: приветствие + статистика + выход -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 w-full">
+        <div class="user-greeting">
+            <h2 class="text-2xl font-bold" style="color: var(--text-heading);">Привет, <span id="username-display">{{ user.username }}</span>! </h2>
+            <p class="text-sm" style="color: var(--text-muted);">Добро пожаловать обратно на платформу EduDash.</p>
         </div>
-        <div class="flex items-center space-x-2 px-4 py-2 rounded-xl border" style="background-color: var(--bg-pill); border-color: var(--border-card);">
-            <span class="text-lg">🔥</span>
-            <span class="text-sm font-bold text-amber-400" id="header-streak">{{ user.streak_days }} дней стрика</span>
-        </div>
+        <div class="flex items-center gap-3 flex-wrap">
+            <div class="inline-flex items-center space-x-2 px-4 py-2 rounded-xl border" style="background-color: var(--bg-pill); border-color: var(--border-card);">
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-400 text-amber-950 font-bold text-[10px] border border-amber-300 shadow-sm" style="font-family: monospace;">¢</span>
+                <span class="text-sm font-bold" style="color: var(--text-pill);" id="header-coins">{{ user.coins }} монеток</span>
+            </div>
+            <div class="flex items-center space-x-2 px-4 py-2 rounded-xl border" style="background-color: var(--bg-pill); border-color: var(--border-card);">
+                <span class="text-lg">🔥</span>
+                <span class="text-sm font-bold text-amber-400" id="header-streak">{{ user.streak_days }} дней стрика</span>
+            </div>
 
-        <!-- Иконка настроек -->
-        <button onclick="document.querySelector('[data-tab=settings]').click()" class="p-2.5 hover:text-indigo-400 rounded-xl border transition shadow-sm" style="background-color: var(--bg-pill); color: var(--text-pill); border-color: var(--border-card);" title="Настройки системы">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            <!-- Кнопка Выхода -->
+            <a href="{% url 'logout' %}" class="flex items-center space-x-2 hover:bg-red-900/30 text-red-400 px-4 py-2 rounded-xl border border-red-900/40 transition font-medium text-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                <span>Выйти</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Горизонтальная навигация -->
+    <nav class="top-nav flex items-center gap-2 mt-2 w-full overflow-x-auto">
+        <button class="nav-item active flex items-center space-x-2 px-4 py-2 rounded-xl transition text-left font-medium text-sm" data-tab="dashboard" style="background-color: var(--bg-sidebar-hover); color: var(--text-sidebar-active);">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+            <span>Главное</span>
         </button>
-
-        <!-- Кнопка Выхода -->
-        <a href="{% url 'logout' %}" class="flex items-center space-x-2 hover:bg-red-900/30 text-red-400 px-4 py-2 rounded-xl border border-red-900/40 transition font-medium text-sm">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-            <span>Выйти</span>
-        </a>
-    </div>
+        <button class="nav-item flex items-center space-x-2 px-4 py-2 rounded-xl transition text-left font-medium text-sm" data-tab="classes" style="color: var(--text-sidebar);">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+            <span>Классы</span>
+        </button>
+        <button class="nav-item flex items-center space-x-2 px-4 py-2 rounded-xl transition text-left font-medium text-sm" data-tab="homework" style="color: var(--text-sidebar);">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+            <span>Домашнее задание</span>
+        </button>
+        <button class="nav-item flex items-center space-x-2 px-4 py-2 rounded-xl transition text-left font-medium text-sm" data-tab="settings" style="color: var(--text-sidebar);">
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            <span>Настройки</span>
+        </button>
+    </nav>
 </header>

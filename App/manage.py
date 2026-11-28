@@ -6,6 +6,9 @@ import sys
 
 def main():
     """Run administrative tasks."""
+    if len(sys.argv) > 1 and sys.argv[1] == 'runserver':
+        # Use the development static-file path unless DEBUG was explicitly configured.
+        os.environ.setdefault('DEBUG', 'True')
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'App.settings')
     try:
         from django.core.management import execute_from_command_line

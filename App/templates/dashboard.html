@@ -34,34 +34,24 @@
     <!-- Guest Mode Banner -->
     {% if is_guest %}
     <div class="fixed top-0 left-0 right-0 z-50 bg-gray-700 text-gray-200 text-center py-2 px-4 font-medium text-sm shadow-lg">
-        👁 Вы просматриваете как гость. <a href="{% url 'home' %}" class="underline hover:text-white">Войти</a> или <a href="{% url 'register' %}" class="underline hover:text-white">Зарегистрироваться</a>
+        👁 Вы просматриваете как гость. <a href="{% url 'main' %}" class="underline hover:text-white">Войти</a> или <a href="{% url 'register' %}" class="underline hover:text-white">Зарегистрироваться</a>
     </div>
     <div class="h-10"></div>
     {% endif %}
 
-    <div class="app-container flex h-screen overflow-hidden">
+    <div class="app-container flex flex-col h-screen overflow-hidden">
 
-        <!-- 1. Боковое меню -->
-        {% include 'components/sidebar.html' %}
+        <!-- 1. Верхняя панель с навигацией -->
+        {% include 'components/header.html' %}
 
         <!-- Основной контент -->
         <main class="main-content flex-grow overflow-y-auto flex flex-col" style="background-color: var(--bg-body);">
 
-            <!-- 2. Верхняя панель -->
-            {% include 'components/header.html' %}
-
-            <!-- 3. Контент всех вкладок -->
+            <!-- 2. Контент всех вкладок -->
             <div class="tab-content p-8">
                 {% include 'components/tab_dashboard.html' %}
+                {% include 'components/tab_classes.html' %}
                 {% include 'components/tab_homework.html' %}
-                {% include 'components/tab_materials.html' %}
-                {% include 'components/tab_projects.html' %}
-                {% include 'components/tab_calendar.html' %}
-                {% include 'components/tab_shop.html' %}
-                {% include 'components/tab_minigames.html' %}
-                {% include 'components/tab_feedback.html' %}
-                {% include 'components/tab_faq.html' %}
-                {% include 'components/tab_notifications.html' %}
                 {% include 'components/tab_settings.html' %}
             </div>
 

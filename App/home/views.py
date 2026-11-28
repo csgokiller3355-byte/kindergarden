@@ -17,8 +17,13 @@ from .models import User, Attendance, ProjectGrade, CustomMiniGame, Homework, Pr
 from .signals import seed_user_dashboard_data, seed_homework_for_user, seed_project_initiatives, seed_feedbacks, seed_faqs, seed_shop_items, seed_materials
 
 
-def home(request):
-    """Render the home page and handle user login."""
+def landing_page(request):
+    """Render the single-page landing page for Детский сад 190-й."""
+    return render(request, 'landing.html')
+
+
+def main(request):
+    """Render the login/registration page (moved from home to /main/)."""
     if request.user.is_authenticated:
         # Role-based routing for already-authenticated users
         if request.user.is_superuser or request.user.role == 'admin':
@@ -99,7 +104,7 @@ def register(request):
         if form.is_valid():
             user = form.save()
             messages.success(request, f'Аккаунт "{user.username}" успешно создан! Теперь вы можете войти.')
-            return redirect('home')
+            return redirect('main')
         else:
             messages.error(request, 'Ошибка при регистрации. Проверьте данные.')
     else:
@@ -112,7 +117,7 @@ def user_logout(request):
     """Log out the current user."""
     logout(request)
     messages.success(request, 'Вы успешно вышли из системы.')
-    return redirect('home')
+    return redirect('main')
 
 @ensure_csrf_cookie
 def dashboard_view(request):
@@ -123,7 +128,7 @@ def dashboard_view(request):
 
     # If not authenticated and not guest, redirect to login
     if not user.is_authenticated and not is_guest:
-        return redirect('home')
+        return redirect('main')
 
     # Block teachers from accessing the student dashboard unless in test-view mode
     if user.is_authenticated and user.role == 'teacher' and test_view_as != 'student':
@@ -259,23 +264,8 @@ def dashboard_view(request):
     homework_graded = homeworks.filter(status='graded')
     homework_process = homeworks.filter(status='process')
 
-    # --- Project Initiatives data ---
-    project_initiatives = ProjectInitiative.objects.all().prefetch_related('sections')
-    user_joined_initiative_ids = list(
-        ProjectInitiativeMember.objects.filter(user=user).values_list('initiative_id', flat=True)
-    )
-
-    # --- Feedback data ---
-    feedbacks = Feedback.objects.all()[:20]
-
-    # --- Q&A Discussion data ---
-    questions = DiscussionQuestion.objects.all().prefetch_related('answers', 'answers__user', 'user')
-
-    # --- Shop items data ---
-    shop_items = ShopItem.objects.filter(is_active=True)
-
-    # --- Materials/Documents data ---
-    materials = UserDocument.objects.all().order_by('-uploaded_at')
+    # --- School Classes data ---
+    school_classes = SchoolClass.objects.all().prefetch_related('students', 'teacher')
 
     context = {
         'user': user,
@@ -318,17 +308,8 @@ def dashboard_view(request):
         'homework_checking_count': homework_checking.count(),
         'homework_graded_count': homework_graded.count(),
         'homework_process_count': homework_process.count(),
-        # Project Initiatives
-        'project_initiatives': project_initiatives,
-        'user_joined_initiative_ids': user_joined_initiative_ids,
-        # Feedback
-        'feedbacks': feedbacks,
-        # Q&A
-        'questions': questions,
-        # Shop
-        'shop_items': shop_items,
-        # Materials
-        'materials': materials,
+        # School Classes
+        'school_classes': school_classes,
     }
     return render(request, 'dashboard.html', context)
 
@@ -2218,9 +2199,12 @@ def chat_load_messages(request):
                         Q(recipient=request.user, room=room)
                     ).select_related('sender', 'recipient').order_by('timestamp')
                 else:
+                    # Teacher in support room or without a class — see student messages
+                    # AND their own sent/received messages
                     qs = ChatMessage.objects.filter(
-                        room=room,
-                        sender__role='student'
+                        Q(room=room, sender__role='student') |
+                        Q(sender=request.user, room=room) |
+                        Q(recipient=request.user, room=room)
                     ).select_related('sender', 'recipient').order_by('timestamp')
             else:
                 # Admin sees all messages in the room
@@ -2254,6 +2238,24 @@ def chat_load_messages(request):
             })
 
         return JsonResponse({'status': 'ok', 'messages': items})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+
+
+@login_required
+@require_POST
+def chat_delete_message(request, message_id):
+    """Allow admin/superuser to delete a chat message."""
+    try:
+        if not (request.user.is_authenticated and (request.user.is_superuser or request.user.is_staff)):
+            return JsonResponse({'status': 'error', 'message': 'Доступ запрещён.'}, status=403)
+
+        msg = ChatMessage.objects.filter(id=message_id).first()
+        if not msg:
+            return JsonResponse({'status': 'error', 'message': 'Сообщение не найдено.'}, status=404)
+
+        msg.delete()
+        return JsonResponse({'status': 'ok', 'message': 'Сообщение удалено.'})
     except Exception as e:
         return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
 

@@ -37,10 +37,10 @@ COPY . .
 # Переходим в рабочую директорию внутрь папки App, где лежит manage.py
 WORKDIR /app/App
 
-# Собираем статику
-RUN python manage.py collectstatic --noinput
+# Collect static assets without requiring the runtime secret during image build.
+RUN SECRET_KEY=build-only-not-for-runtime python manage.py collectstatic --noinput
 
 EXPOSE 8000
 
-# Запускаем Gunicorn (теперь путь App.wsgi корректно найдет настройки App.settings)
-CMD ["sh", "-c", "gunicorn App.wsgi:application --bind 0.0.0.0:${PORT:-8000}"]
+# Apply database migrations before serving requests; Render supplies PORT at runtime.
+CMD ["sh", "-c", "python manage.py migrate --noinput && exec gunicorn App.wsgi:application --bind 0.0.0.0:${PORT:-8000}"]

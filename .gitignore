@@ -32,6 +32,10 @@ MANIFEST
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
+*.sqlite3
+*.sqlite3-*
+*.sqlite
+*.db
 /media
 /staticfiles
 /static
@@ -46,12 +50,15 @@ db.sqlite3-journal
 Thumbs.db
 Desktop.ini
 
-
-
 # Junie
 .junie/
 
-# Misc
+# Archives & Backups
+*.zip
+*.tar.gz
+
+# Secrets & Misc
 *.tmp
 .cache/
-App/edudash-*.json
+*edudash*.json
+**/edudash-*.json

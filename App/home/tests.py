@@ -703,3 +703,147 @@ class ChatEndpointTests(TestCase):
         resp = self.client.get('/chat/load/?room=teacher&limit=50')
         data = resp.json()
         self.assertTrue(any(m['message_text'] == 'Read chapter 5' for m in data['messages']))
+
+    # ---- Issue: Teacher's own message visibility ----
+
+    def test_teacher_sees_own_message_in_teacher_room(self):
+        """Teacher sends a message in teacher room — should see it when loading chat."""
+        # Teacher sends a message in teacher room
+        self.client.login(username='teacher1', password='pass123')
+        resp = self.client.post('/chat/send/',
+            data=json.dumps({'room': 'teacher', 'message_text': 'Class announcement!'}),
+            content_type='application/json'
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()['status'], 'ok')
+
+        # Teacher loads teacher room — should see their own message
+        resp = self.client.get('/chat/load/?room=teacher&limit=50')
+        data = resp.json()
+        self.assertEqual(data['status'], 'ok')
+        texts = [m['message_text'] for m in data['messages']]
+        self.assertIn('Class announcement!', texts)
+        # Verify it's marked as their own
+        own_msg = [m for m in data['messages'] if m['message_text'] == 'Class announcement!'][0]
+        self.assertTrue(own_msg['is_mine'])
+
+    def test_teacher_sees_own_message_in_support_room(self):
+        """Teacher sends a message in support room — should see it when loading chat."""
+        # Teacher sends a message in support room
+        self.client.login(username='teacher1', password='pass123')
+        resp = self.client.post('/chat/send/',
+            data=json.dumps({'room': 'support', 'message_text': 'Support note from teacher'}),
+            content_type='application/json'
+        )
+        self.assertEqual(resp.status_code, 200)
+
+        # Teacher loads support room — should see their own message
+        resp = self.client.get('/chat/load/?room=support&limit=50')
+        data = resp.json()
+        self.assertEqual(data['status'], 'ok')
+        texts = [m['message_text'] for m in data['messages']]
+        self.assertIn('Support note from teacher', texts)
+
+    def test_teacher_sees_own_message_after_refresh(self):
+        """Teacher's own messages persist and appear after a fresh load (simulating page refresh)."""
+        # Teacher sends a reply to a student
+        self.client.login(username='teacher1', password='pass123')
+        resp = self.client.post('/chat/send/',
+            data=json.dumps({'room': 'teacher', 'message_text': 'Reply to student', 'recipient_id': self.student.id}),
+            content_type='application/json'
+        )
+        self.assertEqual(resp.status_code, 200)
+
+        # Simulate page refresh — new request to load messages
+        resp = self.client.get('/chat/load/?room=teacher&limit=50')
+        data = resp.json()
+        self.assertEqual(data['status'], 'ok')
+        texts = [m['message_text'] for m in data['messages']]
+        self.assertIn('Reply to student', texts)
+
+    # ---- Issue: Admin message deletion ----
+
+    def test_admin_delete_message(self):
+        """Admin can delete a chat message."""
+        # Student sends a message
+        self.client.login(username='student1', password='pass123')
+        resp = self.client.post('/chat/send/',
+            data=json.dumps({'room': 'support', 'message_text': 'Delete me!'}),
+            content_type='application/json'
+        )
+        self.assertEqual(resp.status_code, 200)
+        msg_id = resp.json()['message_id']
+
+        # Admin deletes the message
+        self.client.login(username='admin1', password='pass123')
+        resp = self.client.post('/chat/delete/%d/' % msg_id)
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data['status'], 'ok')
+
+        # Verify message is gone
+        self.assertEqual(ChatMessage.objects.filter(id=msg_id).count(), 0)
+
+        # Admin loads support — should NOT see the deleted message
+        resp = self.client.get('/chat/load/?room=support&limit=50')
+        data = resp.json()
+        texts = [m['message_text'] for m in data['messages']]
+        self.assertNotIn('Delete me!', texts)
+
+    def test_student_cannot_delete_message(self):
+        """Student should not be able to delete messages (403 Forbidden)."""
+        # Student sends a message
+        self.client.login(username='student1', password='pass123')
+        resp = self.client.post('/chat/send/',
+            data=json.dumps({'room': 'support', 'message_text': 'Protected message'}),
+            content_type='application/json'
+        )
+        msg_id = resp.json()['message_id']
+
+        # Student tries to delete — should be forbidden
+        resp = self.client.post('/chat/delete/%d/' % msg_id)
+        self.assertEqual(resp.status_code, 403)
+
+        # Message should still exist
+        self.assertEqual(ChatMessage.objects.filter(id=msg_id).count(), 1)
+
+    def test_teacher_cannot_delete_message(self):
+        """Teacher (non-staff) should not be able to delete messages (403 Forbidden)."""
+        # Student sends a message
+        self.client.login(username='student1', password='pass123')
+        resp = self.client.post('/chat/send/',
+            data=json.dumps({'room': 'teacher', 'message_text': 'Protected from teacher'}),
+            content_type='application/json'
+        )
+        msg_id = resp.json()['message_id']
+
+        # Teacher tries to delete — should be forbidden
+        self.client.login(username='teacher1', password='pass123')
+        resp = self.client.post('/chat/delete/%d/' % msg_id)
+        self.assertEqual(resp.status_code, 403)
+
+        # Message should still exist
+        self.assertEqual(ChatMessage.objects.filter(id=msg_id).count(), 1)
+
+    def test_admin_delete_nonexistent_message(self):
+        """Admin trying to delete a nonexistent message should get 404."""
+        self.client.login(username='admin1', password='pass123')
+        resp = self.client.post('/chat/delete/99999/')
+        self.assertEqual(resp.status_code, 404)
+
+    def test_admin_delete_message_in_teacher_room(self):
+        """Admin can delete messages in teacher room as well."""
+        # Student sends to teacher room
+        self.client.login(username='student1', password='pass123')
+        resp = self.client.post('/chat/send/',
+            data=json.dumps({'room': 'teacher', 'message_text': 'Delete in teacher room'}),
+            content_type='application/json'
+        )
+        msg_id = resp.json()['message_id']
+
+        # Admin deletes
+        self.client.login(username='admin1', password='pass123')
+        resp = self.client.post('/chat/delete/%d/' % msg_id)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()['status'], 'ok')
+        self.assertEqual(ChatMessage.objects.filter(id=msg_id).count(), 0)

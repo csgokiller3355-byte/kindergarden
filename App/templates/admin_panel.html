@@ -2153,6 +2153,32 @@
             }
         }
 
+        // Delete a message (admin only)
+        function adminDeleteMessage(messageId, containerId) {
+            if (!confirm('Удалить это сообщение?')) return;
+
+            fetch('/chat/delete/' + messageId + '/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken(),
+                }
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data.status === 'ok') {
+                    // Reload the room messages
+                    var room = containerId === 'adminSupportChatMessages' ? 'support' : 'teacher';
+                    adminLoadChatMessagesForRoom(room);
+                } else {
+                    alert('Ошибка: ' + data.message);
+                }
+            })
+            .catch(function(err) {
+                console.error('Delete message error:', err);
+                alert('Ошибка при удалении сообщения.');
+            });
+        }
+
         function adminRenderMessagesToContainer(messages, containerId) {
             var container = document.getElementById(containerId);
             if (!container) return;
@@ -2183,6 +2209,7 @@
                         '">' +
                         escapeHtml(msg.message_text) +
                     '</div>' +
+                    '<button onclick="adminDeleteMessage(' + msg.id + ', \'' + containerId + '\')" class="mt-1 px-2 py-0.5 text-xs rounded bg-red-600/20 text-red-400 hover:bg-red-600/40 transition" title="Удалить сообщение">✕</button>' +
                 '</div></div>';
             }).join('');
 

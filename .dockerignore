@@ -4,16 +4,27 @@
 
 # Environment & secrets
 .env
+.env.*
+**/.env
+**/.env.*
 .venv/
+**/.venv/
 venv/
+**/venv/
 env/
+**/env/
 
 # Database
 db.sqlite3
 db.sqlite3-journal
+*.sqlite3
+*.sqlite3-*
+*.sqlite
+*.db
 
 # Python artifacts
 __pycache__/
+**/__pycache__/
 *.py[cod]
 *$py.class
 *.so
@@ -45,6 +56,13 @@ local_settings.py
 /staticfiles
 /static
 /media
+**/staticfiles/
+**/media/
+
+# Service account credentials
+*edudash*.json
+**/*edudash*.json
+**/edudash-*.json
 
 # Docker
 docker-compose.yml

@@ -1,5 +1,5 @@
 # Django
-Django>=4.2,<5.0
+Django>=5.2,<5.3
 
 # Production server
 gunicorn>=21.2,<23.0

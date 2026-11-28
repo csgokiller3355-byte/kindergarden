@@ -22,7 +22,8 @@ from home import views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', views.home, name='home'),
+    path('', views.landing_page, name='landing'),
+    path('main/', views.main, name='main'),
     path('register/', views.register, name='register'),
     path('logout/', views.user_logout, name='logout'),
     path('dashboard/', views.dashboard_view, name='dashboard'),
@@ -100,6 +101,7 @@ urlpatterns = [
     path('chat/load/', views.chat_load_messages, name='chat_load_messages'),
     path('chat/unread/', views.chat_unread_count, name='chat_unread_count'),
     path('chat/reply/', views.chat_reply_message, name='chat_reply_message'),
+    path('chat/delete/<int:message_id>/', views.chat_delete_message, name='chat_delete_message'),
 ]
 
 # Serve static and media files during local development
