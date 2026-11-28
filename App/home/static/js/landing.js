@@ -118,15 +118,15 @@ var I18N = {
         footer_copy: '© 2024 Детский сад 190-й. Все права защищены.'
     },
     uz: {
-        page_title: '190-um bolgʻa — Rasmiy veb-sahifa',
-        logo_text: '190-um bolgʻa',
+   page_title: '190-sonli bolalar bogʻchasi — Rasmiy veb-sahifa',
+        logo_text: '190-sonli bolalar bogʻchasi',
         nav_programs: 'Dasturlar',
         nav_about: 'Biz haqimizda',
         nav_location: 'Qanday topish mumkin',
         nav_contacts: 'Aloqa',
         login_btn: 'Kirish',
         hero_badge: '2003-yildan beri',
-        hero_title: '190-um bolgʻa',
+        hero_title: '190-sonli bolalar bogʻchasi',
         hero_subtitle: 'Farzandingiz uchun iliq uy, har bir kuni kashfiyot, oʻyin va gʻamxoʻrlik bilan toʻla.',
         hero_btn_programs: 'Bizning dasturlarimiz',
         hero_btn_contact: 'Biz bilan bogʻlaning',
