@@ -1,0 +1,12 @@
+edudash-*.json
+**/edudash-*.json
+.env
+**/.env
+.venv/
+**/.venv/
+db.sqlite3
+**/db.sqlite3
+staticfiles/
+**/staticfiles/
+__pycache__/
+*.pyc

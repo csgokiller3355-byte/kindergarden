@@ -1,0 +1,2243 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyStat Admin Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #4f46e5; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6366f1; }
+
+        .sidebar-link { transition: all 0.2s ease; }
+        .sidebar-link:hover, .sidebar-link.active {
+            background: linear-gradient(90deg, rgba(99, 102, 241, 0.15), transparent);
+            border-left: 3px solid #6366f1;
+            color: #a5b4fc;
+        }
+        .kpi-card {
+            opacity: 0; transform: translateY(20px);
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+        .kpi-card:nth-child(1) { animation-delay: 0.1s; }
+        .kpi-card:nth-child(2) { animation-delay: 0.2s; }
+        .kpi-card:nth-child(3) { animation-delay: 0.3s; }
+        .kpi-card:nth-child(4) { animation-delay: 0.4s; }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .kpi-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.15);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .table-row-hover:hover { background: rgba(99, 102, 241, 0.05); transition: background 0.2s ease; }
+        .profile-dropdown, .lang-dropdown {
+            opacity: 0; transform: translateY(-8px); pointer-events: none; transition: all 0.2s ease;
+        }
+        .profile-dropdown.show, .lang-dropdown.show {
+            opacity: 1; transform: translateY(0); pointer-events: auto;
+        }
+        .sidebar-overlay { opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+        .sidebar-overlay.show { opacity: 1; pointer-events: auto; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .content-sub-tab-content { display: none; }
+        .content-sub-tab-content.active { display: block; }
+        .uc-sub-tab-content { display: none; }
+        .uc-sub-tab-content.active { display: block; }
+        .content-block-item {
+            display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px;
+            background: rgba(31, 41, 55, 0.8); border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 0.5rem; margin-bottom: 4px;
+        }
+        .content-block-item textarea {
+            flex: 1; min-height: 40px; resize: vertical; padding: 6px 10px;
+            background: rgba(17, 24, 39, 0.8); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 0.375rem; color: white; font-size: 0.875rem;
+        }
+        .content-block-item .block-type-badge {
+            flex-shrink: 0; padding: 2px 8px; border-radius: 9999px;
+            font-size: 0.65rem; font-weight: 600; text-transform: uppercase;
+        }
+        .content-block-item .block-actions button {
+            flex-shrink: 0; padding: 2px 6px; border-radius: 4px;
+            font-size: 0.7rem; border: none; cursor: pointer;
+        }
+        /* Rendered content block styles (preview + student cards) */
+        .rendered-content .block-heading { font-size: 1.25rem; font-weight: 700; margin: 1rem 0 0.5rem; color: #e5e7eb; }
+        .rendered-content .block-subheading { font-size: 1rem; font-weight: 600; margin: 0.75rem 0 0.4rem; color: #a5b4fc; }
+        .rendered-content .block-text { font-size: 0.875rem; line-height: 1.6; margin: 0.25rem 0 0.75rem; color: #d1d5db; white-space: pre-wrap; }
+        .cursor-dot {
+            width: 12px; height: 12px; background-color: #6366f1; border-radius: 50%;
+            position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999;
+            transform: translate(-50%, -50%); box-shadow: 0 0 10px rgba(99, 102, 241, 0.6);
+            transition: width 0.2s ease, height 0.2s ease, background-color 0.2s ease;
+        }
+        .cal-day:hover { background: rgba(99, 102, 241, 0.2); border-radius: 6px; cursor: pointer; }
+        .cal-day.today {
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            color: white; font-weight: bold; border-radius: 6px;
+        }
+
+        /* Modal styles */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 100;
+            display: none; align-items: center; justify-content: center;
+            animation: fadeIn 0.2s ease-out;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-content {
+            background: #111827; border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 1rem; max-width: 700px; width: 90%; max-height: 85vh;
+            overflow-y: auto; padding: 1.5rem;
+        }
+        .status-badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 2px 8px; border-radius: 9999px; font-size: 0.75rem; font-weight: 500;
+        }
+        .toast {
+            position: fixed; bottom: 20px; right: 20px; z-index: 200;
+            padding: 12px 20px; border-radius: 0.75rem; font-size: 0.875rem;
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body class="bg-gray-950 m-0 p-0 font-sans min-h-screen overflow-x-hidden">
+
+    <!-- SIDEBAR -->
+    <div id="sidebarOverlay" class="sidebar-overlay fixed inset-0 bg-black/60 z-40 lg:hidden" onclick="toggleMobileSidebar()"></div>
+    <aside id="sidebar" class="fixed top-0 left-0 h-full z-50 bg-gray-900/95 backdrop-blur-xl border-r border-white/10 w-64 flex flex-col transform -translate-x-full lg:translate-x-0">
+        <div class="flex items-center justify-between px-6 py-5 border-b border-white/10">
+            <div class="flex items-center space-x-3">
+                <div class="relative w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-600 p-[2px] shadow-lg shadow-indigo-500/30">
+                    <div class="w-full h-full bg-gray-900 rounded-xl flex items-center justify-center">
+                        <span class="text-white font-black text-sm tracking-tighter bg-gradient-to-r from-indigo-400 to-pink-400 bg-clip-text text-transparent">MS</span>
+                    </div>
+                </div>
+                <div>
+                    <span class="text-white font-bold text-lg tracking-tight">MyStat</span>
+                    <span class="block text-xs text-indigo-400 font-medium">Admin Panel</span>
+                </div>
+            </div>
+        </div>
+        <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+            <p class="px-3 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Main</p>
+            <a href="#" class="sidebar-link active flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm text-gray-300" data-tab="dashboard" onclick="switchTab('dashboard', this)">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                <span>Dashboard</span>
+            </a>
+            <a href="#" class="sidebar-link flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm text-gray-300" data-tab="users-classes" onclick="switchTab('users-classes', this)">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                <span>Ученики, Учителя и Классы</span>
+            </a>
+            <a href="#" class="sidebar-link flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm text-gray-300" data-tab="content" onclick="switchTab('content', this)">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"></path></svg>
+                <span>Content Management</span>
+            </a>
+            <p class="px-3 mt-6 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Communication</p>
+            <a href="#" class="sidebar-link flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm text-gray-300" data-tab="support" onclick="switchTab('support', this)">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                <span>Support / Feedback</span>
+            </a>
+        </nav>
+        <div class="px-3 py-4 border-t border-white/10">
+            <a href="{% url 'logout' %}" class="sidebar-link flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm text-red-400 hover:text-red-300 hover:bg-red-500/10">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                <span>Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- MAIN WRAPPER -->
+    <div id="mainWrapper" class="lg:ml-64 min-h-screen flex flex-col">
+        <!-- TOPBAR -->
+        <header class="sticky top-0 z-30 bg-gray-900/80 backdrop-blur-xl border-b border-white/10">
+            <div class="flex items-center justify-between px-4 lg:px-6 py-3">
+                <div class="flex items-center space-x-3 flex-1">
+                    <button id="mobileMenuBtn" onclick="toggleMobileSidebar()" class="lg:hidden flex items-center justify-center w-9 h-9 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    </button>
+                    <div class="relative w-full max-w-md">
+                        <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <input type="text" id="searchInput" placeholder="Search users..." oninput="filterUsers()"
+                               class="w-full pl-10 pr-4 py-2 bg-gray-800/50 border border-white/10 rounded-xl text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition">
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <!-- Test View Buttons -->
+                    <a href="{% url 'test_view_student' %}" class="px-3 py-1.5 text-xs font-medium bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/40 rounded-lg transition border border-emerald-600/30" title="Посмотреть как студент">
+                        👁 Как студент
+                    </a>
+                    <a href="{% url 'test_view_teacher' %}" class="px-3 py-1.5 text-xs font-medium bg-amber-600/20 text-amber-300 hover:bg-amber-600/40 rounded-lg transition border border-amber-600/30" title="Посмотреть как учитель">
+                        👁 Как учитель
+                    </a>
+                    <div class="relative">
+                        <button onclick="toggleProfileDropdown()" class="flex items-center space-x-2 px-2 py-1.5 rounded-lg hover:bg-white/10 transition">
+                            <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 p-[2px]">
+                                <div class="w-full h-full bg-gray-900 rounded-full flex items-center justify-center">
+                                    <span class="text-white text-xs font-bold">{{ user.username|make_list|first|upper }}</span>
+                                </div>
+                            </div>
+                            <div class="hidden md:block text-left">
+                                <p class="text-sm font-medium text-white leading-tight">{{ user.get_full_name|default:user.username }}</p>
+                                <p class="text-[10px] text-gray-500 leading-tight">Admin</p>
+                            </div>
+                        </button>
+                        <div id="profileDropdown" class="profile-dropdown absolute right-0 mt-2 w-56 bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl overflow-hidden">
+                            <div class="px-4 py-3 border-b border-white/10">
+                                <p class="text-sm font-medium text-white">{{ user.get_full_name|default:user.username }}</p>
+                                <p class="text-xs text-gray-500">{{ user.email }}</p>
+                            </div>
+                            <div class="py-1 border-t border-white/10">
+                                <a href="{% url 'logout' %}" class="flex items-center space-x-2 px-4 py-2.5 text-sm text-red-400 hover:bg-red-500/10 transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                                    <span>Logout</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-1 px-4 lg:px-6 py-6 overflow-y-auto">
+
+            <!-- TAB: Dashboard -->
+            <div id="tab-dashboard" class="tab-content active">
+                <div class="mb-6">
+                    <h1 class="text-2xl lg:text-3xl font-bold text-white tracking-tight">
+                        Welcome, <span class="bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">{{ user.get_full_name|default:user.username }}</span> 👋
+                    </h1>
+                    <p class="text-sm text-gray-400 mt-1">Manage users, attendance, and grades from the database.</p>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-6 mb-6">
+                    <div class="kpi-card bg-gray-900/60 backdrop-blur-xl border border-white/10 rounded-2xl p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-500/20 flex items-center justify-center">
+                                <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                            </div>
+                        </div>
+                        <p class="text-2xl font-bold text-white">{{ total_users }}</p>
+                        <p class="text-sm text-gray-400 mt-1">Total Users</p>
+                    </div>
+                    <div class="kpi-card bg-gray-900/60 backdrop-blur-xl border border-white/10 rounded-2xl p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center">
+                                <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            </div>
+                        </div>
+                        <p class="text-2xl font-bold text-white">{{ active_users }}</p>
+                        <p class="text-sm text-gray-400 mt-1">Active Users</p>
+                    </div>
+                    <div class="kpi-card bg-gray-900/60 backdrop-blur-xl border border-white/10 rounded-2xl p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center">
+                                <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                            </div>
+                        </div>
+                        <p class="text-2xl font-bold text-white">{{ total_attendance_records }}</p>
+                        <p class="text-sm text-gray-400 mt-1">Attendance Records</p>
+                    </div>
+                    <div class="kpi-card bg-gray-900/60 backdrop-blur-xl border border-white/10 rounded-2xl p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-pink-500/20 flex items-center justify-center">
+                                <svg class="w-5 h-5 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            </div>
+                        </div>
+                        <p class="text-2xl font-bold text-white">{{ total_grade_records }}</p>
+                        <p class="text-sm text-gray-400 mt-1">Grade Records</p>
+                    </div>
+                </div>
+
+                <!-- Users Table -->
+                <div class="bg-gray-900/60 backdrop-blur-xl border border-white/10 rounded-2xl overflow-hidden">
+                    <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+                        <h2 class="text-base font-semibold text-white">All Users</h2>
+                        <span class="text-xs text-gray-400">{{ total_users }} registered</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="border-b border-white/5">
+                                    <th class="text-left px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">User</th>
+                                    <th class="text-left px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Role</th>
+                                    <th class="text-center px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">XP</th>
+                                    <th class="text-center px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Attendance</th>
+                                    <th class="text-center px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Grades</th>
+                                    <th class="text-center px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Avg Grade</th>
+                                    <th class="text-left px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Status</th>
+                                    <th class="text-right px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                {% for u in users %}
+                                <tr class="border-b border-white/5 table-row-hover user-row"
+                                    data-search="{{ u.username }} {{ u.full_name }} {{ u.email }}"
+                                    data-user-id="{{ u.id }}">
+                                    <td class="px-5 py-3">
+                                        <div class="flex items-center space-x-3">
+                                            <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center flex-shrink-0">
+                                                <span class="text-white text-xs font-bold">{{ u.full_name|make_list|first|default:'U'|upper }}{{ u.username|make_list|first|upper }}</span>
+                                            </div>
+                                            <div>
+                                                <p class="text-white font-medium">{{ u.full_name }}</p>
+                                                <p class="text-xs text-gray-500">{{ u.email }}</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-5 py-3">
+                                        {% if u.role == 'admin' %}
+                                            <span class="text-red-300 bg-red-500/20 px-2 py-0.5 rounded-lg text-xs font-medium">Админ</span>
+                                        {% elif u.role == 'teacher' %}
+                                            <span class="text-amber-300 bg-amber-500/20 px-2 py-0.5 rounded-lg text-xs font-medium">Учитель</span>
+                                        {% else %}
+                                            <span class="text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-lg text-xs font-medium">Ученик</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="px-5 py-3 text-center font-bold text-white">
+                                        {% if u.role == 'student' %}{{ u.xp }}{% else %}—{% endif %}
+                                    </td>
+                                    <td class="px-5 py-3 text-center">
+                                        {% if u.role == 'student' %}
+                                        <div class="flex flex-col items-center">
+                                            <span class="text-white font-medium">{{ u.attendance_rate }}%</span>
+                                            <span class="text-[10px] text-gray-500">{{ u.present_count }}P / {{ u.late_count }}L / {{ u.absent_count }}A</span>
+                                        </div>
+                                        {% else %}
+                                            <span class="text-gray-500">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="px-5 py-3 text-center text-gray-300">
+                                        {% if u.role == 'student' %}{{ u.total_grades }}{% else %}—{% endif %}
+                                    </td>
+                                    <td class="px-5 py-3 text-center">
+                                        {% if u.role == 'student' %}
+                                            {% if u.avg_grade >= 4.5 %}
+                                                <span class="text-emerald-400 font-bold">{{ u.avg_grade }}</span>
+                                            {% elif u.avg_grade >= 3.5 %}
+                                                <span class="text-blue-400 font-bold">{{ u.avg_grade }}</span>
+                                            {% elif u.avg_grade >= 2.5 %}
+                                                <span class="text-amber-400 font-bold">{{ u.avg_grade }}</span>
+                                            {% else %}
+                                                <span class="text-red-400 font-bold">{{ u.avg_grade }}</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-gray-500">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="px-5 py-3">
+                                        {% if u.is_active %}
+                                            <span class="status-badge bg-emerald-500/20 text-emerald-400">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Active
+                                            </span>
+                                        {% else %}
+                                            <span class="status-badge bg-gray-500/20 text-gray-400">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span> Inactive
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="px-5 py-3 text-right">
+                                        <button onclick="openUserModal({{ u.id }}, '{{ u.username }}', '{{ u.full_name }}')"
+                                                class="text-indigo-400 hover:text-indigo-300 transition text-xs font-medium bg-indigo-500/10 px-3 py-1.5 rounded-lg">
+                                            Manage
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="8" class="px-5 py-12 text-center text-gray-500">
+                                        No users registered yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Users & Classes Management -->
+            <div id="tab-users-classes" class="tab-content">
+                <div class="mb-6">
+                    <h1 class="text-2xl lg:text-3xl font-bold text-white tracking-tight">Ученики, Учителя и Классы</h1>
+                    <p class="text-sm text-gray-400 mt-1">Создание пользователей, управление классами и назначение студентов.</p>
+                </div>
+
+                <!-- Sub-tabs: Users / Classes -->
+                <div class="flex gap-2 mb-6">
+                    <button onclick="switchUsersClassesSubTab('users')" class="uc-sub-tab-btn active px-4 py-2 text-sm rounded-lg font-medium bg-indigo-600 text-white" data-sub-tab="users">👤 Пользователи</button>
+                    <button onclick="switchUsersClassesSubTab('classes')" class="uc-sub-tab-btn px-4 py-2 text-sm rounded-lg font-medium bg-gray-800 text-gray-400 hover:text-white" data-sub-tab="classes">🏫 Классы</button>
+                </div>
+
+                <!-- ===================== USERS SECTION ===================== -->
+                <div id="ucSubTab-users" class="uc-sub-tab-content active">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-semibold text-white">Все пользователи</h2>
+                        <button onclick="openCreateUserModal()" class="px-4 py-2 text-sm text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition font-medium">+ Создать пользователя</button>
+                    </div>
+                    <div id="usersList" class="space-y-3">
+                        <div class="text-center py-12 text-gray-500">Загрузка пользователей...</div>
+                    </div>
+                </div>
+
+                <!-- ===================== CLASSES SECTION ===================== -->
+                <div id="ucSubTab-classes" class="uc-sub-tab-content" style="display:none;">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-semibold text-white">Все классы</h2>
+                        <button onclick="openCreateClassModal()" class="px-4 py-2 text-sm text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition font-medium">+ Создать класс</button>
+                    </div>
+                    <div id="classesListAdmin" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="col-span-full text-center py-12 text-gray-500">Загрузка классов...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Content Management -->
+            <div id="tab-content" class="tab-content">
+                <div class="mb-6">
+                    <h1 class="text-2xl lg:text-3xl font-bold text-white tracking-tight">Content Management</h1>
+                    <p class="text-sm text-gray-400 mt-1">Create, edit, and manage Materials and Homework assignments.</p>
+                </div>
+
+                <!-- Sub-tabs: Materials / Homework -->
+                <div class="flex gap-2 mb-6">
+                    <button onclick="switchContentSubTab('materials')" class="content-sub-tab-btn active px-4 py-2 text-sm rounded-lg font-medium bg-indigo-600 text-white" data-sub-tab="materials">📄 Materials</button>
+                    <button onclick="switchContentSubTab('homeworks')" class="content-sub-tab-btn px-4 py-2 text-sm rounded-lg font-medium bg-gray-800 text-gray-400 hover:text-white" data-sub-tab="homeworks">📝 Homework</button>
+                </div>
+
+                <!-- ===================== MATERIALS SECTION ===================== -->
+                <div id="contentSubTab-materials" class="content-sub-tab-content active">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-semibold text-white">All Materials</h2>
+                        <button onclick="openMaterialModal()" class="px-4 py-2 text-sm text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition font-medium">+ Add Material</button>
+                    </div>
+                    <div id="materialsList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="col-span-full text-center py-12 text-gray-500">Loading materials...</div>
+                    </div>
+                </div>
+
+                <!-- ===================== HOMEWORK SECTION ===================== -->
+                <div id="contentSubTab-homeworks" class="content-sub-tab-content" style="display:none;">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-semibold text-white">All Homework</h2>
+                        <button onclick="openHomeworkModal()" class="px-4 py-2 text-sm text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition font-medium">+ Add Homework</button>
+                    </div>
+                    <div id="homeworksList" class="space-y-4">
+                        <div class="text-center py-12 text-gray-500">Loading homework...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Support / Feedback (Chat) -->
+            <div id="tab-support" class="tab-content">
+                <div class="mb-6">
+                    <h1 class="text-2xl lg:text-3xl font-bold text-white tracking-tight">Support / Chat</h1>
+                    <p class="text-sm text-gray-400 mt-1">View and respond to student messages in real-time.</p>
+                </div>
+
+                <!-- Two separate chat inboxes: Support (left) and Teacher (right) -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                    <!-- ===================== SUPPORT INBOX ===================== -->
+                    <div class="flex flex-col">
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="text-lg">💬</span>
+                            <h2 class="text-lg font-semibold text-white">Поддержка (Student → Admin)</h2>
+                        </div>
+
+                        <!-- Support: Student Thread Selector -->
+                        <div id="adminSupportChatStudentSelector" class="mb-3 hidden">
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Reply to specific student:</label>
+                            <select id="adminSupportChatRecipientSelect" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="">— Broadcast (all students) —</option>
+                            </select>
+                        </div>
+
+                        <!-- Support: Messages Area -->
+                        <div id="adminSupportChatMessages" class="flex-1 overflow-y-auto space-y-3 p-4 bg-gray-900/40 rounded-xl border border-white/10 mb-3" style="max-height: 500px; min-height: 300px;">
+                            <div class="text-center py-8 text-gray-500">
+                                Loading support messages...
+                            </div>
+                        </div>
+
+                        <!-- Support: Message Input -->
+                        <div class="flex gap-2">
+                            <input type="text" id="adminSupportChatMessageInput" class="flex-1 px-4 py-3 bg-gray-800 border border-white/10 rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Reply in Support...">
+                            <button onclick="adminSendChatMessage('support')" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-medium transition">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ===================== TEACHER INBOX ===================== -->
+                    <div class="flex flex-col">
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="text-lg">👨‍🏫</span>
+                            <h2 class="text-lg font-semibold text-white">Учитель (Student → Teacher)</h2>
+                        </div>
+
+                        <!-- Teacher: Student Thread Selector -->
+                        <div id="adminTeacherChatStudentSelector" class="mb-3 hidden">
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Reply to specific student:</label>
+                            <select id="adminTeacherChatRecipientSelect" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="">— Broadcast (all students) —</option>
+                            </select>
+                        </div>
+
+                        <!-- Teacher: Messages Area -->
+                        <div id="adminTeacherChatMessages" class="flex-1 overflow-y-auto space-y-3 p-4 bg-gray-900/40 rounded-xl border border-white/10 mb-3" style="max-height: 500px; min-height: 300px;">
+                            <div class="text-center py-8 text-gray-500">
+                                Loading teacher messages...
+                            </div>
+                        </div>
+
+                        <!-- Teacher: Message Input -->
+                        <div class="flex gap-2">
+                            <input type="text" id="adminTeacherChatMessageInput" class="flex-1 px-4 py-3 bg-gray-800 border border-white/10 rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Reply in Teacher chat...">
+                            <button onclick="adminSendChatMessage('teacher')" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-medium transition">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- =====================================================
+         MATERIAL EDITOR MODAL
+         ===================================================== -->
+    <div id="materialModal" class="modal-overlay">
+        <div class="modal-content" style="max-width:800px;">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="materialModalTitle" class="text-lg font-bold text-white">Add Material</h2>
+                <button onclick="closeMaterialModal()" class="text-gray-400 hover:text-white transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <input type="hidden" id="editMaterialId">
+            <form onsubmit="saveMaterial(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">Title *</label>
+                    <input type="text" id="materialTitle" required class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. Django Architecture Guide">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">File URL (optional)</label>
+                    <input type="url" id="materialFileUrl" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="https://drive.google.com/...">
+                </div>
+
+                <!-- Content Blocks Editor -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-medium text-gray-400">Content Blocks</label>
+                        <div class="flex gap-1">
+                            <button type="button" onclick="addContentBlock('heading')" class="px-2 py-1 text-xs rounded bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600/40 transition">+ Heading</button>
+                            <button type="button" onclick="addContentBlock('subheading')" class="px-2 py-1 text-xs rounded bg-purple-600/20 text-purple-300 hover:bg-purple-600/40 transition">+ Subheading</button>
+                            <button type="button" onclick="addContentBlock('text')" class="px-2 py-1 text-xs rounded bg-gray-600/20 text-gray-300 hover:bg-gray-600/40 transition">+ Text</button>
+                        </div>
+                    </div>
+                    <div id="materialContentBlocks" class="space-y-2"></div>
+                    <p class="text-xs text-gray-500 mt-1">Add structured blocks to make your material more readable.</p>
+                </div>
+
+                <!-- Live Preview -->
+                <div>
+                    <label class="text-xs font-medium text-gray-400 mb-1 block">Preview</label>
+                    <div id="materialPreview" class="p-4 bg-gray-800/50 rounded-lg border border-white/5 min-h-[60px]">
+                        <p class="text-xs text-gray-500 italic">Add content blocks above to see preview...</p>
+                    </div>
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" onclick="closeMaterialModal()" class="px-4 py-2 text-sm text-gray-400 hover:text-white bg-gray-800 rounded-lg transition">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition font-medium">Save Material</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================
+         HOMEWORK EDITOR MODAL
+         ===================================================== -->
+    <div id="homeworkModal" class="modal-overlay">
+        <div class="modal-content" style="max-width:800px;">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="homeworkModalTitle" class="text-lg font-bold text-white">Add Homework</h2>
+                <button onclick="closeHomeworkModal()" class="text-gray-400 hover:text-white transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <input type="hidden" id="editHomeworkId">
+            <form onsubmit="saveHomework(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">Title *</label>
+                    <input type="text" id="homeworkTitle" required class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. Build a REST API">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1">Status</label>
+                        <select id="homeworkStatus" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="process">В процессе</option>
+                            <option value="checking">На проверке</option>
+                            <option value="graded">Оцененное</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1">Deadline (optional)</label>
+                        <input type="datetime-local" id="homeworkDeadline" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                        <input type="checkbox" id="homeworkIsGlobal" class="w-4 h-4 rounded bg-gray-800 border-white/10 text-indigo-500 focus:ring-indigo-500">
+                        <span class="text-sm text-gray-300">Global assignment (visible to all students)</span>
+                    </label>
+                </div>
+
+                <!-- Content Blocks Editor -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-xs font-medium text-gray-400">Content Blocks</label>
+                        <div class="flex gap-1">
+                            <button type="button" onclick="addHomeworkContentBlock('heading')" class="px-2 py-1 text-xs rounded bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600/40 transition">+ Heading</button>
+                            <button type="button" onclick="addHomeworkContentBlock('subheading')" class="px-2 py-1 text-xs rounded bg-purple-600/20 text-purple-300 hover:bg-purple-600/40 transition">+ Subheading</button>
+                            <button type="button" onclick="addHomeworkContentBlock('text')" class="px-2 py-1 text-xs rounded bg-gray-600/20 text-gray-300 hover:bg-gray-600/40 transition">+ Text</button>
+                        </div>
+                    </div>
+                    <div id="homeworkContentBlocks" class="space-y-2"></div>
+                    <p class="text-xs text-gray-500 mt-1">Add structured blocks to make your homework description clear.</p>
+                </div>
+
+                <!-- Live Preview -->
+                <div>
+                    <label class="text-xs font-medium text-gray-400 mb-1 block">Preview</label>
+                    <div id="homeworkPreview" class="p-4 bg-gray-800/50 rounded-lg border border-white/5 min-h-[60px]">
+                        <p class="text-xs text-gray-500 italic">Add content blocks above to see preview...</p>
+                    </div>
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" onclick="closeHomeworkModal()" class="px-4 py-2 text-sm text-gray-400 hover:text-white bg-gray-800 rounded-lg transition">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition font-medium">Save Homework</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================
+         CREATE USER MODAL
+         ===================================================== -->
+    <div id="createUserModal" class="modal-overlay">
+        <div class="modal-content" style="max-width:500px;">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-bold text-white">Создать пользователя</h2>
+                <button onclick="document.getElementById('createUserModal').classList.remove('show')" class="text-gray-400 hover:text-white transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form onsubmit="createUser(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">Логин *</label>
+                    <input type="text" id="newUsername" required class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="username">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">ФИО</label>
+                    <input type="text" id="newFullName" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Иван Иванов">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">Email</label>
+                    <input type="email" id="newEmail" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="email@example.com">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">Пароль *</label>
+                    <input type="password" id="newPassword" required class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="••••••••">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">Роль</label>
+                    <select id="newRole" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="student">Student</option>
+                        <option value="teacher">Teacher</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" onclick="document.getElementById('createUserModal').classList.remove('show')" class="px-4 py-2 text-sm text-gray-400 hover:text-white bg-gray-800 rounded-lg transition">Отмена</button>
+                    <button type="submit" class="px-4 py-2 text-sm text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition font-medium">Создать</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================
+         CREATE / EDIT CLASS MODAL
+         ===================================================== -->
+    <div id="createClassModal" class="modal-overlay">
+        <div class="modal-content" style="max-width:550px;">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="createClassModalTitle" class="text-lg font-bold text-white">Создать класс</h2>
+                <button onclick="document.getElementById('createClassModal').classList.remove('show')" class="text-gray-400 hover:text-white transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <form onsubmit="saveClass(event)" class="space-y-4">
+                <input type="hidden" id="editClassId">
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">Название класса *</label>
+                    <input type="text" id="className" required class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Python-101">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">Описание</label>
+                    <textarea id="classDescription" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" rows="2" placeholder="Описание класса..."></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">Преподаватель</label>
+                    <select id="classTeacher" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="">Без преподавателя</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 mb-1">Студенты</label>
+                    <div id="classStudentsList" class="max-h-40 overflow-y-auto space-y-1 p-2 bg-gray-800/50 rounded-lg border border-white/5">
+                        <p class="text-xs text-gray-500">Загрузка студентов...</p>
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" onclick="document.getElementById('createClassModal').classList.remove('show')" class="px-4 py-2 text-sm text-gray-400 hover:text-white bg-gray-800 rounded-lg transition">Отмена</button>
+                    <button type="submit" class="px-4 py-2 text-sm text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition font-medium">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================
+         USER MANAGEMENT MODAL
+         ===================================================== -->
+    <div id="userModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="modalTitle" class="text-lg font-bold text-white">Manage User</h2>
+                <button onclick="closeUserModal()" class="text-gray-400 hover:text-white transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <!-- User Info Tabs -->
+            <div class="flex space-x-2 mb-4 border-b border-white/10 pb-2">
+                <button onclick="switchModalTab('info')" class="modal-tab-btn text-sm px-3 py-1.5 rounded-lg text-indigo-400 bg-indigo-500/10 font-medium" data-modal-tab="info">User Info</button>
+                <button onclick="switchModalTab('attendance')" class="modal-tab-btn text-sm px-3 py-1.5 rounded-lg text-gray-400 hover:text-white" data-modal-tab="attendance">Attendance</button>
+                <button onclick="switchModalTab('grades')" class="modal-tab-btn text-sm px-3 py-1.5 rounded-lg text-gray-400 hover:text-white" data-modal-tab="grades">Grades</button>
+            </div>
+
+            <!-- Tab: User Info -->
+            <div id="modalTab-info" class="modal-tab-content">
+                <form id="userEditForm" onsubmit="saveUserInfo(event)" class="space-y-4">
+                    <input type="hidden" id="editUserId">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">First Name</label>
+                            <input type="text" id="editFirstName" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Last Name</label>
+                            <input type="text" id="editLastName" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1">Email</label>
+                        <input type="email" id="editEmail" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">XP</label>
+                            <input type="number" id="editXp" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Rank</label>
+                            <select id="editRank" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="Начинающий">Начинающий</option>
+                                <option value="Ученик">Ученик</option>
+                                <option value="Практикант">Практикант</option>
+                                <option value="Разработчик">Разработчик</option>
+                                <option value="Старший разработчик">Старший разработчик</option>
+                                <option value="Элитный разработчик">Элитный разработчик</option>
+                                <option value="Мастер">Мастер</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Max XP</label>
+                            <input type="number" id="editMaxXp" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" id="editIsActive" class="w-4 h-4 rounded bg-gray-800 border-white/10 text-indigo-500 focus:ring-indigo-500">
+                            <span class="text-sm text-gray-300">Active</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" id="editIsStaff" class="w-4 h-4 rounded bg-gray-800 border-white/10 text-indigo-500 focus:ring-indigo-500">
+                            <span class="text-sm text-gray-300">Staff</span>
+                        </label>
+                    </div>
+                    <div class="flex justify-end space-x-2 pt-2">
+                        <button type="button" onclick="closeUserModal()" class="px-4 py-2 text-sm text-gray-400 hover:text-white bg-gray-800 rounded-lg transition">Cancel</button>
+                        <button type="submit" class="px-4 py-2 text-sm text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition font-medium">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Tab: Attendance -->
+            <div id="modalTab-attendance" class="modal-tab-content" style="display:none">
+                <form onsubmit="saveAttendance(event)" class="space-y-3 mb-4 p-4 bg-gray-800/50 rounded-xl border border-white/5">
+                    <input type="hidden" id="attUserId">
+                    <input type="hidden" id="attRecordId">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Date</label>
+                            <input type="date" id="attDate" required class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Status</label>
+                            <select id="attStatus" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="present">Присутствовал</option>
+                                <option value="late">Опоздал</option>
+                                <option value="absent">Отсутствовал</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1">Session Name</label>
+                        <input type="text" id="attSessionName" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. Python Basics">
+                    </div>
+                    <div class="flex justify-end space-x-2">
+                        <button type="button" onclick="clearAttendanceForm()" class="px-3 py-1.5 text-xs text-gray-400 hover:text-white bg-gray-800 rounded-lg transition">Clear</button>
+                        <button type="submit" class="px-3 py-1.5 text-xs text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition font-medium">Add / Update</button>
+                    </div>
+                </form>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs">
+                        <thead>
+                            <tr class="border-b border-white/5">
+                                <th class="text-left px-3 py-2 text-gray-400 font-semibold">Date</th>
+                                <th class="text-left px-3 py-2 text-gray-400 font-semibold">Status</th>
+                                <th class="text-left px-3 py-2 text-gray-400 font-semibold">Session</th>
+                                <th class="text-right px-3 py-2 text-gray-400 font-semibold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendanceTableBody">
+                            <tr><td colspan="4" class="px-3 py-4 text-center text-gray-500">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab: Grades -->
+            <div id="modalTab-grades" class="modal-tab-content" style="display:none">
+                <form onsubmit="saveGrade(event)" class="space-y-3 mb-4 p-4 bg-gray-800/50 rounded-xl border border-white/5">
+                    <input type="hidden" id="gradeUserId">
+                    <input type="hidden" id="gradeRecordId">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Project Name</label>
+                            <input type="text" id="gradeProjectName" required class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="e.g. Django Blog">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Grade</label>
+                            <select id="gradeValue" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="5">5 — Отлично</option>
+                                <option value="4">4 — Хорошо</option>
+                                <option value="3">3 — Удовлетворительно</option>
+                                <option value="2">2 — Доработать</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Session Date</label>
+                            <input type="date" id="gradeSessionDate" required class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">XP Earned</label>
+                            <input type="number" id="gradeXpEarned" value="0" class="w-full px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+                    <div class="flex justify-end space-x-2">
+                        <button type="button" onclick="clearGradeForm()" class="px-3 py-1.5 text-xs text-gray-400 hover:text-white bg-gray-800 rounded-lg transition">Clear</button>
+                        <button type="submit" class="px-3 py-1.5 text-xs text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition font-medium">Add / Update</button>
+                    </div>
+                </form>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs">
+                        <thead>
+                            <tr class="border-b border-white/5">
+                                <th class="text-left px-3 py-2 text-gray-400 font-semibold">Project</th>
+                                <th class="text-center px-3 py-2 text-gray-400 font-semibold">Grade</th>
+                                <th class="text-left px-3 py-2 text-gray-400 font-semibold">Date</th>
+                                <th class="text-center px-3 py-2 text-gray-400 font-semibold">XP</th>
+                                <th class="text-right px-3 py-2 text-gray-400 font-semibold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="gradesTableBody">
+                            <tr><td colspan="5" class="px-3 py-4 text-center text-gray-500">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast container -->
+    <div id="toastContainer"></div>
+
+    <!-- Custom cursor dot -->
+    <div class="cursor-dot" id="cursorDot"></div>
+
+    <!-- =====================================================
+         JavaScript
+         ===================================================== -->
+    <script>
+        const CSRF_TOKEN = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+
+        // ---- Sidebar (static, non-collapsible on desktop) ----
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (sidebar.classList.contains('-translate-x-full')) {
+                sidebar.classList.remove('-translate-x-full');
+                sidebar.classList.add('translate-x-0');
+                overlay.classList.add('show');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                sidebar.classList.remove('translate-x-0');
+                overlay.classList.remove('show');
+            }
+        }
+
+        // ---- Tab Switching ----
+        function switchTab(tabName, element) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            const target = document.getElementById('tab-' + tabName);
+            if (target) target.classList.add('active');
+            document.querySelectorAll('.sidebar-link').forEach(link => link.classList.remove('active'));
+            if (element) element.classList.add('active');
+            if (window.innerWidth < 1024) toggleMobileSidebar();
+
+            // Load Users & Classes data on tab switch (if not already loaded)
+            if (tabName === 'users-classes') {
+                if (!adminUsersLoaded) {
+                    adminUsersLoaded = true;
+                    loadAdminUsers();
+                }
+                if (!adminClassesLoaded) {
+                    adminClassesLoaded = true;
+                    loadAdminClasses();
+                }
+            }
+            // Load Content sub-tab data on tab switch (if not already loaded)
+            if (tabName === 'content') {
+                if (!adminMaterialsLoaded) {
+                    adminMaterialsLoaded = true;
+                    loadMaterials();
+                }
+                if (!adminHomeworksLoaded) {
+                    adminHomeworksLoaded = true;
+                    loadHomeworks();
+                }
+            }
+            // Load Chat data on tab switch (both rooms)
+            if (tabName === 'support') {
+                adminLoadAllChatMessages();
+                if (!adminChatPollingInterval) {
+                    adminChatPollingInterval = setInterval(adminLoadAllChatMessages, 5000);
+                }
+            }
+        }
+
+        // ---- Profile Dropdown ----
+        function toggleProfileDropdown() {
+            document.getElementById('profileDropdown').classList.toggle('show');
+        }
+        document.addEventListener('click', function(e) {
+            const pd = document.getElementById('profileDropdown');
+            if (pd.classList.contains('show') && !e.target.closest('#profileDropdown') && !e.target.closest('[onclick="toggleProfileDropdown()"]')) {
+                pd.classList.remove('show');
+            }
+        });
+
+        // ---- Search / Filter Users ----
+        function filterUsers() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            document.querySelectorAll('.user-row').forEach(row => {
+                const text = row.getAttribute('data-search').toLowerCase();
+                row.style.display = text.includes(query) ? '' : 'none';
+            });
+        }
+
+        // ---- Toast Notifications ----
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-emerald-600' : 'bg-red-600';
+            toast.className = `toast ${bgColor} text-white`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // ---- User Modal ----
+        let currentUserId = null;
+
+        function openUserModal(userId, username, fullName) {
+            currentUserId = userId;
+            document.getElementById('modalTitle').textContent = `Manage: ${fullName} (${username})`;
+            document.getElementById('userModal').classList.add('show');
+            switchModalTab('info');
+            loadUserDetail(userId);
+        }
+
+        function closeUserModal() {
+            document.getElementById('userModal').classList.remove('show');
+            currentUserId = null;
+        }
+
+        function switchModalTab(tabName) {
+            document.querySelectorAll('.modal-tab-content').forEach(tc => tc.style.display = 'none');
+            document.querySelectorAll('.modal-tab-btn').forEach(btn => {
+                btn.classList.remove('text-indigo-400', 'bg-indigo-500/10');
+                btn.classList.add('text-gray-400');
+            });
+            document.getElementById('modalTab-' + tabName).style.display = 'block';
+            const activeBtn = document.querySelector(`.modal-tab-btn[data-modal-tab="${tabName}"]`);
+            if (activeBtn) {
+                activeBtn.classList.add('text-indigo-400', 'bg-indigo-500/10');
+                activeBtn.classList.remove('text-gray-400');
+            }
+        }
+
+        async function loadUserDetail(userId) {
+            try {
+                const res = await fetch(`/admin-panel/user/${userId}/`);
+                const data = await res.json();
+
+                // Fill user info form
+                document.getElementById('editUserId').value = data.user.id;
+                document.getElementById('editFirstName').value = data.user.first_name;
+                document.getElementById('editLastName').value = data.user.last_name;
+                document.getElementById('editEmail').value = data.user.email;
+                document.getElementById('editXp').value = data.user.xp;
+                document.getElementById('editRank').value = data.user.rank;
+                document.getElementById('editMaxXp').value = data.user.max_xp;
+                document.getElementById('editIsActive').checked = data.user.is_active;
+                document.getElementById('editIsStaff').checked = data.user.is_staff;
+
+                // Fill attendance table
+                const attBody = document.getElementById('attendanceTableBody');
+                if (data.attendances.length === 0) {
+                    attBody.innerHTML = '<tr><td colspan="4" class="px-3 py-4 text-center text-gray-500">No attendance records.</td></tr>';
+                } else {
+                    attBody.innerHTML = data.attendances.map(a => {
+                        const statusColor = a.status === 'present' ? 'text-emerald-400' : a.status === 'late' ? 'text-amber-400' : 'text-red-400';
+                        const statusLabel = a.status === 'present' ? 'Присутствовал' : a.status === 'late' ? 'Опоздал' : 'Отсутствовал';
+                        return `<tr class="border-b border-white/5">
+                            <td class="px-3 py-2 text-gray-300">${a.date}</td>
+                            <td class="px-3 py-2 ${statusColor}">${statusLabel}</td>
+                            <td class="px-3 py-2 text-gray-300">${a.session_name || '-'}</td>
+                            <td class="px-3 py-2 text-right">
+                                <button onclick="editAttendance(${a.id}, '${a.date}', '${a.status}', '${a.session_name.replace(/'/g, "\\'")}')" class="text-indigo-400 hover:text-indigo-300 mr-2">Edit</button>
+                                <button onclick="deleteAttendance(${a.id})" class="text-red-400 hover:text-red-300">Delete</button>
+                            </td>
+                        </tr>`;
+                    }).join('');
+                }
+                document.getElementById('attUserId').value = userId;
+
+                // Fill grades table
+                const gradeBody = document.getElementById('gradesTableBody');
+                if (data.grades.length === 0) {
+                    gradeBody.innerHTML = '<tr><td colspan="5" class="px-3 py-4 text-center text-gray-500">No grade records.</td></tr>';
+                } else {
+                    gradeBody.innerHTML = data.grades.map(g => {
+                        const gradeColor = g.grade >= 5 ? 'text-emerald-400' : g.grade >= 4 ? 'text-blue-400' : g.grade >= 3 ? 'text-amber-400' : 'text-red-400';
+                        return `<tr class="border-b border-white/5">
+                            <td class="px-3 py-2 text-gray-300">${g.project_name}</td>
+                            <td class="px-3 py-2 text-center ${gradeColor} font-bold">${g.grade}</td>
+                            <td class="px-3 py-2 text-gray-300">${g.session_date}</td>
+                            <td class="px-3 py-2 text-center text-indigo-300">${g.xp_earned}</td>
+                            <td class="px-3 py-2 text-right">
+                                <button onclick="editGrade(${g.id}, '${g.project_name.replace(/'/g, "\\'")}', ${g.grade}, '${g.session_date}', ${g.xp_earned})" class="text-indigo-400 hover:text-indigo-300 mr-2">Edit</button>
+                                <button onclick="deleteGrade(${g.id})" class="text-red-400 hover:text-red-300">Delete</button>
+                            </td>
+                        </tr>`;
+                    }).join('');
+                }
+                document.getElementById('gradeUserId').value = userId;
+
+            } catch (err) {
+                console.error('Failed to load user detail:', err);
+                showToast('Failed to load user data.', 'error');
+            }
+        }
+
+        // ---- Save User Info ----
+        async function saveUserInfo(e) {
+            e.preventDefault();
+            const userId = document.getElementById('editUserId').value;
+            const payload = {
+                user_id: userId,
+                first_name: document.getElementById('editFirstName').value,
+                last_name: document.getElementById('editLastName').value,
+                email: document.getElementById('editEmail').value,
+                xp: parseInt(document.getElementById('editXp').value),
+                rank: document.getElementById('editRank').value,
+                max_xp: parseInt(document.getElementById('editMaxXp').value),
+                is_active: document.getElementById('editIsActive').checked,
+                is_staff: document.getElementById('editIsStaff').checked,
+            };
+
+            try {
+                const res = await fetch('/admin-panel/update-user/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                    body: JSON.stringify(payload),
+                });
+                const data = await res.json();
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    closeUserModal();
+                    location.reload();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (err) {
+                showToast('Network error.', 'error');
+            }
+        }
+
+        // ---- Attendance CRUD ----
+        async function saveAttendance(e) {
+            e.preventDefault();
+            const payload = {
+                user_id: document.getElementById('attUserId').value,
+                attendance_id: document.getElementById('attRecordId').value || null,
+                date: document.getElementById('attDate').value,
+                status: document.getElementById('attStatus').value,
+                session_name: document.getElementById('attSessionName').value,
+            };
+
+            try {
+                const res = await fetch('/admin-panel/update-attendance/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                    body: JSON.stringify(payload),
+                });
+                const data = await res.json();
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    clearAttendanceForm();
+                    loadUserDetail(payload.user_id);
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (err) {
+                showToast('Network error.', 'error');
+            }
+        }
+
+        function editAttendance(id, date, status, sessionName) {
+            document.getElementById('attRecordId').value = id;
+            document.getElementById('attDate').value = date;
+            document.getElementById('attStatus').value = status;
+            document.getElementById('attSessionName').value = sessionName;
+        }
+
+        function clearAttendanceForm() {
+            document.getElementById('attRecordId').value = '';
+            document.getElementById('attDate').value = '';
+            document.getElementById('attStatus').value = 'present';
+            document.getElementById('attSessionName').value = '';
+        }
+
+        async function deleteAttendance(id) {
+            if (!confirm('Delete this attendance record?')) return;
+            try {
+                const res = await fetch('/admin-panel/delete-attendance/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                    body: JSON.stringify({ attendance_id: id }),
+                });
+                const data = await res.json();
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    loadUserDetail(currentUserId);
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (err) {
+                showToast('Network error.', 'error');
+            }
+        }
+
+        // ---- Grades CRUD ----
+        async function saveGrade(e) {
+            e.preventDefault();
+            const payload = {
+                user_id: document.getElementById('gradeUserId').value,
+                grade_id: document.getElementById('gradeRecordId').value || null,
+                project_name: document.getElementById('gradeProjectName').value,
+                grade: parseInt(document.getElementById('gradeValue').value),
+                session_date: document.getElementById('gradeSessionDate').value,
+                xp_earned: parseInt(document.getElementById('gradeXpEarned').value),
+            };
+
+            try {
+                const res = await fetch('/admin-panel/update-grade/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                    body: JSON.stringify(payload),
+                });
+                const data = await res.json();
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    clearGradeForm();
+                    loadUserDetail(payload.user_id);
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (err) {
+                showToast('Network error.', 'error');
+            }
+        }
+
+        function editGrade(id, projectName, grade, sessionDate, xpEarned) {
+            document.getElementById('gradeRecordId').value = id;
+            document.getElementById('gradeProjectName').value = projectName;
+            document.getElementById('gradeValue').value = grade;
+            document.getElementById('gradeSessionDate').value = sessionDate;
+            document.getElementById('gradeXpEarned').value = xpEarned;
+        }
+
+        function clearGradeForm() {
+            document.getElementById('gradeRecordId').value = '';
+            document.getElementById('gradeProjectName').value = '';
+            document.getElementById('gradeValue').value = '5';
+            document.getElementById('gradeSessionDate').value = '';
+            document.getElementById('gradeXpEarned').value = '0';
+        }
+
+        async function deleteGrade(id) {
+            if (!confirm('Delete this grade record?')) return;
+            try {
+                const res = await fetch('/admin-panel/delete-grade/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                    body: JSON.stringify({ grade_id: id }),
+                });
+                const data = await res.json();
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    loadUserDetail(currentUserId);
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (err) {
+                showToast('Network error.', 'error');
+            }
+        }
+
+        // ---- CSRF Token ----
+        function getCsrfToken() {
+            // Get from cookie
+            let name = 'csrftoken';
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue || '';
+        }
+
+        // ---- Cursor Dot ----
+        const cursorDot = document.getElementById('cursorDot');
+        if (cursorDot) {
+            document.addEventListener('mousemove', function(e) {
+                cursorDot.style.left = e.clientX + 'px';
+                cursorDot.style.top = e.clientY + 'px';
+            });
+            document.querySelectorAll('a, button, input, select').forEach(el => {
+                el.addEventListener('mouseenter', () => {
+                    cursorDot.style.width = '24px';
+                    cursorDot.style.height = '24px';
+                    cursorDot.style.backgroundColor = 'rgba(99, 102, 241, 0.4)';
+                });
+                el.addEventListener('mouseleave', () => {
+                    cursorDot.style.width = '12px';
+                    cursorDot.style.height = '12px';
+                    cursorDot.style.backgroundColor = '#6366f1';
+                });
+            });
+        }
+
+        // =====================================================
+        // Support / Feedback Inbox
+        // =====================================================
+        let allFeedbackItems = [];
+        let currentFeedbackFilter = 'all';
+
+        async function loadFeedbackInbox() {
+            try {
+                const res = await fetch('/admin-panel/get-feedback/');
+                const data = await res.json();
+                if (data.status === 'ok') {
+                    allFeedbackItems = data.feedbacks;
+                    const countEl = document.getElementById('feedbackCount');
+                    if (countEl) countEl.textContent = data.count + ' messages';
+                    renderFeedbackInbox();
+                }
+            } catch (err) {
+                console.error('Failed to load feedback:', err);
+            }
+        }
+
+        function filterFeedback(filter) {
+            currentFeedbackFilter = filter;
+            // Update button styles
+            document.querySelectorAll('.feedback-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white');
+                btn.classList.add('bg-gray-800', 'text-gray-400');
+            });
+            event.target.classList.remove('bg-gray-800', 'text-gray-400');
+            event.target.classList.add('bg-indigo-600', 'text-white');
+            renderFeedbackInbox();
+        }
+
+        function renderFeedbackInbox() {
+            var inbox = document.getElementById('feedbackInbox');
+            if (!inbox) return;
+
+            var filtered = allFeedbackItems;
+            if (currentFeedbackFilter === 'unreplied') {
+                filtered = allFeedbackItems.filter(function(f) { return !f.has_reply; });
+            } else if (currentFeedbackFilter === 'replied') {
+                filtered = allFeedbackItems.filter(function(f) { return f.has_reply; });
+            }
+
+            if (filtered.length === 0) {
+                inbox.innerHTML = '<div class="bg-gray-900/60 backdrop-blur-xl border border-white/10 rounded-2xl p-8 text-center text-gray-500">No messages found.</div>';
+                return;
+            }
+
+            inbox.innerHTML = filtered.map(function(fb) {
+                var dateStr = fb.created_at ? new Date(fb.created_at).toLocaleString('ru-RU') : '';
+                var repliedBadge = fb.has_reply
+                    ? '<span class="status-badge bg-emerald-500/20 text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Replied</span>'
+                    : '<span class="status-badge bg-amber-500/20 text-amber-400"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Waiting</span>';
+
+                var replySection = '';
+                if (fb.has_reply) {
+                    replySection = '<div class="mt-3 p-3 bg-gray-800/50 rounded-lg border-l-3 border-indigo-500">' +
+                        '<p class="text-xs text-gray-400 mb-1">Your reply:</p>' +
+                        '<p class="text-sm text-gray-200">' + fb.admin_reply + '</p>' +
+                        '<p class="text-xs text-gray-500 mt-1">' + (fb.replied_at ? new Date(fb.replied_at).toLocaleString('ru-RU') : '') + '</p>' +
+                    '</div>';
+                }
+
+                return '<div class="bg-gray-900/60 backdrop-blur-xl border border-white/10 rounded-2xl p-5">' +
+                    '<div class="flex items-start justify-between mb-3">' +
+                        '<div class="flex items-center space-x-3">' +
+                            '<div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center flex-shrink-0">' +
+                                '<span class="text-white text-xs font-bold">' + (fb.user_name.charAt(0) || 'U').toUpperCase() + '</span>' +
+                            '</div>' +
+                            '<div>' +
+                                '<p class="text-white font-medium text-sm">' + fb.user_name + '</p>' +
+                                '<p class="text-xs text-gray-500">' + fb.user_email + '</p>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="flex items-center space-x-2">' +
+                            repliedBadge +
+                            '<span class="text-xs text-gray-500">' + dateStr + '</span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="ml-11">' +
+                        '<p class="text-sm text-gray-300 mb-3 bg-gray-800/30 p-3 rounded-lg">' + fb.text + '</p>' +
+                        replySection +
+                        '<div class="mt-3 flex gap-2">' +
+                            '<textarea id="reply-text-' + fb.id + '" class="flex-1 px-3 py-2 bg-gray-800 border border-white/10 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Write a reply..." rows="2"></textarea>' +
+                            '<button onclick="replyToFeedback(' + fb.id + ')" class="px-4 py-2 text-sm text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition font-medium whitespace-nowrap">Send Reply</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+            }).join('');
+        }
+
+        async function replyToFeedback(feedbackId) {
+            var textarea = document.getElementById('reply-text-' + feedbackId);
+            var replyText = textarea.value.trim();
+            if (!replyText) {
+                showToast('Please enter a reply message.', 'error');
+                return;
+            }
+
+            try {
+                var res = await fetch('/admin-panel/reply-feedback/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                    body: JSON.stringify({ feedback_id: feedbackId, reply_text: replyText }),
+                });
+                var data = await res.json();
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    loadFeedbackInbox();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (err) {
+                showToast('Network error.', 'error');
+            }
+        }
+
+        // Feedback inbox is no longer used on page load (replaced by chat UI).
+        // Kept for backward compatibility if the feedback endpoint is still needed.
+        // loadFeedbackInbox();
+        // setInterval(loadFeedbackInbox, 30000);
+
+        // =====================================================
+        // Content Management Tab
+        // =====================================================
+
+        // --- Sub-tab switching ---
+        function switchContentSubTab(tabName) {
+            document.querySelectorAll('.content-sub-tab-content').forEach(tc => {
+                tc.classList.remove('active');
+                tc.style.display = 'none';
+            });
+            document.querySelectorAll('.content-sub-tab-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white');
+                btn.classList.add('bg-gray-800', 'text-gray-400');
+            });
+            var target = document.getElementById('contentSubTab-' + tabName);
+            if (target) {
+                target.classList.add('active');
+                target.style.display = 'block';
+            }
+            var activeBtn = document.querySelector('.content-sub-tab-btn[data-sub-tab="' + tabName + '"]');
+            if (activeBtn) {
+                activeBtn.classList.add('bg-indigo-600', 'text-white');
+                activeBtn.classList.remove('bg-gray-800', 'text-gray-400');
+            }
+            // Load data on sub-tab switch (if not already loaded on page load)
+            if (tabName === 'materials' && !adminMaterialsLoaded) {
+                adminMaterialsLoaded = true;
+                loadMaterials();
+            } else if (tabName === 'homeworks' && !adminHomeworksLoaded) {
+                adminHomeworksLoaded = true;
+                loadHomeworks();
+            }
+        }
+
+        // --- Content Block Editor Helpers ---
+        var materialBlocks = [];
+        var homeworkBlocks = [];
+
+        function renderContentBlocks(containerId, blocks, prefix) {
+            var container = document.getElementById(containerId);
+            container.innerHTML = '';
+            blocks.forEach(function(block, idx) {
+                var badgeColor = block.type === 'heading' ? 'bg-indigo-600/30 text-indigo-300' :
+                                 block.type === 'subheading' ? 'bg-purple-600/30 text-purple-300' :
+                                 'bg-gray-600/30 text-gray-300';
+                var badgeLabel = block.type === 'heading' ? 'H1' : block.type === 'subheading' ? 'H2' : 'TXT';
+                var div = document.createElement('div');
+                div.className = 'content-block-item';
+                div.innerHTML = '<span class="block-type-badge ' + badgeColor + '">' + badgeLabel + '</span>' +
+                    '<textarea rows="2" oninput="' + prefix + 'UpdateBlock(' + idx + ', this.value)">' + (block.content || '') + '</textarea>' +
+                    '<div class="block-actions flex flex-col gap-1">' +
+                        '<button onclick="' + prefix + 'MoveBlock(' + idx + ', -1)" style="background:#4b5563;color:white;">↑</button>' +
+                        '<button onclick="' + prefix + 'MoveBlock(' + idx + ', 1)" style="background:#4b5563;color:white;">↓</button>' +
+                        '<button onclick="' + prefix + 'RemoveBlock(' + idx + ')" style="background:#dc2626;color:white;">✕</button>' +
+                    '</div>';
+                container.appendChild(div);
+            });
+            updatePreview(prefix);
+        }
+
+        function addContentBlock(type) {
+            materialBlocks.push({ type: type, content: '' });
+            renderContentBlocks('materialContentBlocks', materialBlocks, 'mat');
+        }
+        function matUpdateBlock(idx, val) { materialBlocks[idx].content = val; updatePreview('mat'); }
+        function matMoveBlock(idx, dir) {
+            var newIdx = idx + dir;
+            if (newIdx < 0 || newIdx >= materialBlocks.length) return;
+            var tmp = materialBlocks[idx]; materialBlocks[idx] = materialBlocks[newIdx]; materialBlocks[newIdx] = tmp;
+            renderContentBlocks('materialContentBlocks', materialBlocks, 'mat');
+        }
+        function matRemoveBlock(idx) { materialBlocks.splice(idx, 1); renderContentBlocks('materialContentBlocks', materialBlocks, 'mat'); }
+
+        function addHomeworkContentBlock(type) {
+            homeworkBlocks.push({ type: type, content: '' });
+            renderContentBlocks('homeworkContentBlocks', homeworkBlocks, 'hw');
+        }
+        function hwUpdateBlock(idx, val) { homeworkBlocks[idx].content = val; updatePreview('hw'); }
+        function hwMoveBlock(idx, dir) {
+            var newIdx = idx + dir;
+            if (newIdx < 0 || newIdx >= homeworkBlocks.length) return;
+            var tmp = homeworkBlocks[idx]; homeworkBlocks[idx] = homeworkBlocks[newIdx]; homeworkBlocks[newIdx] = tmp;
+            renderContentBlocks('homeworkContentBlocks', homeworkBlocks, 'hw');
+        }
+        function hwRemoveBlock(idx) { homeworkBlocks.splice(idx, 1); renderContentBlocks('homeworkContentBlocks', homeworkBlocks, 'hw'); }
+
+        function renderBlocksHTML(blocks) {
+            if (!blocks || blocks.length === 0) return '';
+            var html = '';
+            blocks.forEach(function(block) {
+                if (!block.content || !block.content.trim()) return;
+                var cls = block.type === 'heading' ? 'block-heading' : block.type === 'subheading' ? 'block-subheading' : 'block-text';
+                html += '<div class="' + cls + '">' + block.content.replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>';
+            });
+            return html;
+        }
+
+        function updatePreview(prefix) {
+            var blocks = prefix === 'mat' ? materialBlocks : homeworkBlocks;
+            var previewId = prefix === 'mat' ? 'materialPreview' : 'homeworkPreview';
+            var preview = document.getElementById(previewId);
+            var rendered = renderBlocksHTML(blocks);
+            if (rendered) {
+                preview.innerHTML = '<div class="rendered-content">' + rendered + '</div>';
+            } else {
+                preview.innerHTML = '<p class="text-xs text-gray-500 italic">Add content blocks above to see preview...</p>';
+            }
+        }
+
+        // --- Material Modal ---
+        function openMaterialModal(editId) {
+            materialBlocks = [];
+            document.getElementById('editMaterialId').value = '';
+            document.getElementById('materialTitle').value = '';
+            document.getElementById('materialFileUrl').value = '';
+            document.getElementById('materialModalTitle').textContent = 'Add Material';
+            document.getElementById('materialContentBlocks').innerHTML = '';
+            document.getElementById('materialPreview').innerHTML = '<p class="text-xs text-gray-500 italic">Add content blocks above to see preview...</p>';
+            if (editId) {
+                // Load existing material for editing
+                fetch('/admin-panel/list-materials/').then(function(r) { return r.json(); }).then(function(data) {
+                    if (data.status === 'ok') {
+                        var m = data.materials.find(function(item) { return item.id === editId; });
+                        if (m) {
+                            document.getElementById('editMaterialId').value = m.id;
+                            document.getElementById('materialTitle').value = m.title;
+                            document.getElementById('materialFileUrl').value = m.file_url || '';
+                            document.getElementById('materialModalTitle').textContent = 'Edit Material';
+                            materialBlocks = m.content_blocks ? JSON.parse(JSON.stringify(m.content_blocks)) : [];
+                            renderContentBlocks('materialContentBlocks', materialBlocks, 'mat');
+                        }
+                    }
+                });
+            }
+            document.getElementById('materialModal').classList.add('show');
+        }
+
+        function closeMaterialModal() {
+            document.getElementById('materialModal').classList.remove('show');
+        }
+
+        async function saveMaterial(e) {
+            e.preventDefault();
+            var editId = document.getElementById('editMaterialId').value;
+            var payload = {
+                title: document.getElementById('materialTitle').value,
+                file_url: document.getElementById('materialFileUrl').value,
+                content_blocks: JSON.parse(JSON.stringify(materialBlocks)),
+            };
+            if (editId) payload.material_id = parseInt(editId);
+            var url = editId ? '/admin-panel/update-material/' : '/admin-panel/create-material/';
+            try {
+                var res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                    body: JSON.stringify(payload),
+                });
+                var data = await res.json();
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    closeMaterialModal();
+                    loadMaterials();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (err) {
+                showToast('Network error.', 'error');
+            }
+        }
+
+        async function deleteMaterial(id) {
+            if (!confirm('Delete this material?')) return;
+            try {
+                var res = await fetch('/admin-panel/delete-material/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                    body: JSON.stringify({ material_id: id }),
+                });
+                var data = await res.json();
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    loadMaterials();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (err) {
+                showToast('Network error.', 'error');
+            }
+        }
+
+        // --- Load & Render Materials ---
+        async function loadMaterials() {
+            var listEl = document.getElementById('materialsList');
+            try {
+                var res = await fetch('/admin-panel/list-materials/');
+                var data = await res.json();
+                if (data.status !== 'ok' || !data.materials || data.materials.length === 0) {
+                    listEl.innerHTML = '<div class="col-span-full text-center py-16 rounded-2xl border bg-gray-900/40 border-white/10">' +
+                        '<div class="text-5xl mb-4">📚</div>' +
+                        '<h3 class="text-lg font-bold mb-2 text-white">No materials yet</h3>' +
+                        '<p class="text-sm text-gray-500">Click "Add Material" to create your first one.</p></div>';
+                    return;
+                }
+                listEl.innerHTML = data.materials.map(function(m) {
+                    var dateStr = m.uploaded_at ? new Date(m.uploaded_at).toLocaleDateString('ru-RU') : '';
+                    var fileBadge = m.file_url ? '<a href="' + m.file_url + '" target="_blank" class="flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-500 transition">Open</a>' :
+                        '<span class="flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium bg-gray-700 text-gray-400">No link</span>';
+                    var contentPreview = '';
+                    if (m.content_blocks && m.content_blocks.length > 0) {
+                        contentPreview = '<div class="mt-3 pt-3 border-t border-white/5 rendered-content">' + renderBlocksHTML(m.content_blocks) + '</div>';
+                    }
+                    return '<div class="p-4 rounded-xl border bg-gray-900/60 border-white/10 transition hover:shadow-md">' +
+                        '<div class="flex items-center gap-3 mb-2">' +
+                            '<div class="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-xl bg-gradient-to-br from-indigo-900 to-purple-900">📄</div>' +
+                            '<div class="flex-1 min-w-0">' +
+                                '<h4 class="font-bold text-sm text-white truncate">' + m.title + '</h4>' +
+                                '<p class="text-xs text-gray-500">Added ' + dateStr + '</p>' +
+                            '</div>' +
+                        '</div>' +
+                        contentPreview +
+                        '<div class="flex items-center justify-between mt-3 pt-3 border-t border-white/5">' +
+                            fileBadge +
+                            '<div class="flex gap-2">' +
+                                '<button onclick="openMaterialModal(' + m.id + ')" class="px-3 py-1 text-xs rounded-lg bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600/40 transition">Edit</button>' +
+                                '<button onclick="deleteMaterial(' + m.id + ')" class="px-3 py-1 text-xs rounded-lg bg-red-600/20 text-red-300 hover:bg-red-600/40 transition">Delete</button>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+                }).join('');
+            } catch (err) {
+                listEl.innerHTML = '<div class="col-span-full text-center py-12 text-red-400">Failed to load materials.</div>';
+            }
+        }
+
+        // --- Homework Modal ---
+        function openHomeworkModal(editId) {
+            homeworkBlocks = [];
+            document.getElementById('editHomeworkId').value = '';
+            document.getElementById('homeworkTitle').value = '';
+            document.getElementById('homeworkStatus').value = 'process';
+            document.getElementById('homeworkDeadline').value = '';
+            document.getElementById('homeworkIsGlobal').checked = false;
+            document.getElementById('homeworkModalTitle').textContent = 'Add Homework';
+            document.getElementById('homeworkContentBlocks').innerHTML = '';
+            document.getElementById('homeworkPreview').innerHTML = '<p class="text-xs text-gray-500 italic">Add content blocks above to see preview...</p>';
+            if (editId) {
+                fetch('/admin-panel/list-homeworks/').then(function(r) { return r.json(); }).then(function(data) {
+                    if (data.status === 'ok') {
+                        var h = data.homeworks.find(function(item) { return item.id === editId; });
+                        if (h) {
+                            document.getElementById('editHomeworkId').value = h.id;
+                            document.getElementById('homeworkTitle').value = h.title;
+                            document.getElementById('homeworkStatus').value = h.status;
+                            document.getElementById('homeworkIsGlobal').checked = h.is_global;
+                            if (h.deadline) {
+                                var d = new Date(h.deadline);
+                                document.getElementById('homeworkDeadline').value = d.toISOString().slice(0, 16);
+                            }
+                            document.getElementById('homeworkModalTitle').textContent = 'Edit Homework';
+                            homeworkBlocks = h.content_blocks ? JSON.parse(JSON.stringify(h.content_blocks)) : [];
+                            renderContentBlocks('homeworkContentBlocks', homeworkBlocks, 'hw');
+                        }
+                    }
+                });
+            }
+            document.getElementById('homeworkModal').classList.add('show');
+        }
+
+        function closeHomeworkModal() {
+            document.getElementById('homeworkModal').classList.remove('show');
+        }
+
+        async function saveHomework(e) {
+            e.preventDefault();
+            var editId = document.getElementById('editHomeworkId').value;
+            var payload = {
+                title: document.getElementById('homeworkTitle').value,
+                status: document.getElementById('homeworkStatus').value,
+                is_global: document.getElementById('homeworkIsGlobal').checked,
+                deadline: document.getElementById('homeworkDeadline').value || null,
+                content_blocks: JSON.parse(JSON.stringify(homeworkBlocks)),
+            };
+            if (editId) payload.homework_id = parseInt(editId);
+            var url = editId ? '/admin-panel/update-homework/' : '/admin-panel/create-homework/';
+            try {
+                var res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                    body: JSON.stringify(payload),
+                });
+                var data = await res.json();
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    closeHomeworkModal();
+                    loadHomeworks();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (err) {
+                showToast('Network error.', 'error');
+            }
+        }
+
+        async function deleteHomework(id) {
+            if (!confirm('Delete this homework assignment?')) return;
+            try {
+                var res = await fetch('/admin-panel/delete-homework/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                    body: JSON.stringify({ homework_id: id }),
+                });
+                var data = await res.json();
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    loadHomeworks();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (err) {
+                showToast('Network error.', 'error');
+            }
+        }
+
+        // =====================================================
+        // Users & Classes Management
+        // =====================================================
+
+        function switchUsersClassesSubTab(tabName) {
+            document.querySelectorAll('.uc-sub-tab-content').forEach(tc => {
+                tc.classList.remove('active');
+                tc.style.display = 'none';
+            });
+            document.querySelectorAll('.uc-sub-tab-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white');
+                btn.classList.add('bg-gray-800', 'text-gray-400');
+            });
+            var target = document.getElementById('ucSubTab-' + tabName);
+            if (target) {
+                target.classList.add('active');
+                target.style.display = 'block';
+            }
+            var activeBtn = document.querySelector('.uc-sub-tab-btn[data-sub-tab="' + tabName + '"]');
+            if (activeBtn) {
+                activeBtn.classList.add('bg-indigo-600', 'text-white');
+                activeBtn.classList.remove('bg-gray-800', 'text-gray-400');
+            }
+        }
+
+        function openCreateUserModal() {
+            document.getElementById('newUsername').value = '';
+            document.getElementById('newFullName').value = '';
+            document.getElementById('newEmail').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('newRole').value = 'student';
+            document.getElementById('createUserModal').classList.add('show');
+        }
+
+        async function createUser(e) {
+            e.preventDefault();
+            var payload = {
+                username: document.getElementById('newUsername').value,
+                full_name: document.getElementById('newFullName').value,
+                email: document.getElementById('newEmail').value,
+                password: document.getElementById('newPassword').value,
+                role: document.getElementById('newRole').value,
+            };
+            try {
+                var res = await fetch('/admin-panel/create-user/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                    body: JSON.stringify(payload),
+                });
+                var data = await res.json();
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    document.getElementById('createUserModal').classList.remove('show');
+                    loadAdminUsers();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (err) {
+                showToast('Network error.', 'error');
+            }
+        }
+
+        async function deleteAdminUser(id) {
+            if (!confirm('Удалить этого пользователя?')) return;
+            try {
+                var res = await fetch('/admin-panel/delete-user/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                    body: JSON.stringify({ user_id: id }),
+                });
+                var data = await res.json();
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    loadAdminUsers();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (err) {
+                showToast('Network error.', 'error');
+            }
+        }
+
+        async function loadAdminUsers() {
+            var listEl = document.getElementById('usersList');
+            try {
+                var res = await fetch('/admin-panel/list-users/');
+                var data = await res.json();
+                if (data.status !== 'ok' || !data.users || data.users.length === 0) {
+                    listEl.innerHTML = '<div class="text-center py-12 text-gray-500">Нет пользователей.</div>';
+                    allAdminUsers = [];
+                    return;
+                }
+                allAdminUsers = data.users;
+                var roleBadge = function(role) {
+                    if (role === 'admin') return '<span class="px-2 py-0.5 rounded text-xs font-medium bg-red-600/20 text-red-300">Admin</span>';
+                    if (role === 'teacher') return '<span class="px-2 py-0.5 rounded text-xs font-medium bg-emerald-600/20 text-emerald-300">Teacher</span>';
+                    return '<span class="px-2 py-0.5 rounded text-xs font-medium bg-blue-600/20 text-blue-300">Student</span>';
+                };
+                listEl.innerHTML = data.users.map(function(u) {
+                    return '<div class="flex items-center justify-between p-4 rounded-xl border bg-gray-900/60 border-white/10">' +
+                        '<div class="flex items-center gap-3">' +
+                            '<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-sm font-bold">' +
+                                (u.full_name || u.username).charAt(0).toUpperCase() + '</div>' +
+                            '<div>' +
+                                '<p class="text-sm font-semibold text-white">' + u.full_name + ' <span class="text-gray-500">(@' + u.username + ')</span></p>' +
+                                '<p class="text-xs text-gray-500">' + u.email + '</p>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="flex items-center gap-2">' +
+                            roleBadge(u.role) +
+                            '<button onclick="deleteAdminUser(' + u.id + ')" class="px-3 py-1 text-xs rounded-lg bg-red-600/20 text-red-300 hover:bg-red-600/40 transition">Удалить</button>' +
+                        '</div>' +
+                    '</div>';
+                }).join('');
+            } catch (err) {
+                listEl.innerHTML = '<div class="text-center py-12 text-red-400">Ошибка загрузки.</div>';
+            }
+        }
+
+        var allAdminUsers = [];
+
+        function openCreateClassModal(editId) {
+            document.getElementById('editClassId').value = '';
+            document.getElementById('className').value = '';
+            document.getElementById('classDescription').value = '';
+            document.getElementById('classTeacher').value = '';
+            document.getElementById('createClassModalTitle').textContent = 'Создать класс';
+
+            // Populate teacher select
+            var teacherSelect = document.getElementById('classTeacher');
+            teacherSelect.innerHTML = '<option value="">Без преподавателя</option>';
+            var teachers = allAdminUsers.filter(function(u) { return u.role === 'teacher'; });
+            teachers.forEach(function(t) {
+                teacherSelect.innerHTML += '<option value="' + t.id + '">' + t.full_name + '</option>';
+            });
+
+            // Populate students checkboxes
+            var studentsDiv = document.getElementById('classStudentsList');
+            var students = allAdminUsers.filter(function(u) { return u.role === 'student'; });
+            if (students.length === 0) {
+                studentsDiv.innerHTML = '<p class="text-xs text-gray-500">Нет студентов.</p>';
+            } else {
+                studentsDiv.innerHTML = students.map(function(s) {
+                    return '<label class="flex items-center gap-2 cursor-pointer">' +
+                        '<input type="checkbox" value="' + s.id + '" class="class-student-cb w-4 h-4 rounded bg-gray-800 border-white/10 text-indigo-500 focus:ring-indigo-500">' +
+                        '<span class="text-sm text-gray-300">' + s.full_name + ' (@' + s.username + ')</span>' +
+                    '</label>';
+                }).join('');
+            }
+
+            // If editing, pre-fill
+            if (editId) {
+                fetch('/admin-panel/list-classes/').then(function(r) { return r.json(); }).then(function(data) {
+                    if (data.status === 'ok') {
+                        var cls = data.classes.find(function(c) { return c.id === editId; });
+                        if (cls) {
+                            document.getElementById('editClassId').value = cls.id;
+                            document.getElementById('className').value = cls.name;
+                            document.getElementById('classDescription').value = cls.description;
+                            document.getElementById('classTeacher').value = cls.teacher_id || '';
+                            document.getElementById('createClassModalTitle').textContent = 'Редактировать класс';
+                            // Check students
+                            cls.students.forEach(function(s) {
+                                var cb = document.querySelector('.class-student-cb[value="' + s.id + '"]');
+                                if (cb) cb.checked = true;
+                            });
+                        }
+                    }
+                });
+            }
+
+            document.getElementById('createClassModal').classList.add('show');
+        }
+
+        async function saveClass(e) {
+            e.preventDefault();
+            var editId = document.getElementById('editClassId').value;
+            var selectedStudentIds = [];
+            document.querySelectorAll('.class-student-cb:checked').forEach(function(cb) {
+                selectedStudentIds.push(parseInt(cb.value));
+            });
+
+            var payload = {
+                name: document.getElementById('className').value,
+                description: document.getElementById('classDescription').value,
+                teacher_id: document.getElementById('classTeacher').value || null,
+                student_ids: selectedStudentIds,
+            };
+            if (editId) payload.class_id = parseInt(editId);
+
+            var url = editId ? '/admin-panel/update-class/' : '/admin-panel/create-class/';
+            try {
+                var res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                    body: JSON.stringify(payload),
+                });
+                var data = await res.json();
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    document.getElementById('createClassModal').classList.remove('show');
+                    loadAdminClasses();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (err) {
+                showToast('Network error.', 'error');
+            }
+        }
+
+        async function deleteAdminClass(id) {
+            if (!confirm('Удалить этот класс?')) return;
+            try {
+                var res = await fetch('/admin-panel/delete-class/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                    body: JSON.stringify({ class_id: id }),
+                });
+                var data = await res.json();
+                if (data.status === 'ok') {
+                    showToast(data.message);
+                    loadAdminClasses();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (err) {
+                showToast('Network error.', 'error');
+            }
+        }
+
+        async function loadAdminClasses() {
+            var listEl = document.getElementById('classesListAdmin');
+            try {
+                var res = await fetch('/admin-panel/list-classes/');
+                var data = await res.json();
+                if (data.status !== 'ok' || !data.classes || data.classes.length === 0) {
+                    listEl.innerHTML = '<div class="col-span-full text-center py-12 text-gray-500">Нет классов.</div>';
+                    return;
+                }
+                listEl.innerHTML = data.classes.map(function(cls) {
+                    return '<div class="p-5 rounded-xl border bg-gray-900/60 border-white/10">' +
+                        '<div class="flex items-center justify-between mb-2">' +
+                            '<h3 class="text-base font-bold text-white">' + cls.name + '</h3>' +
+                            '<span class="px-2 py-0.5 text-xs rounded-full bg-indigo-600/20 text-indigo-300 font-semibold">' + cls.student_count + ' студентов</span>' +
+                        '</div>' +
+                        (cls.description ? '<p class="text-xs text-gray-400 mb-2">' + cls.description + '</p>' : '') +
+                        '<p class="text-xs text-gray-500 mb-3">👨‍🏫 ' + cls.teacher_name + '</p>' +
+                        (cls.students.length > 0 ? '<div class="space-y-1 mb-3">' +
+                            cls.students.map(function(s) {
+                                return '<div class="text-xs text-gray-400 px-2 py-1 bg-gray-800/50 rounded">' + s.first_name + ' ' + s.last_name + '</div>';
+                            }).join('') +
+                        '</div>' : '<p class="text-xs text-gray-500 italic mb-3">Нет студентов</p>') +
+                        '<div class="flex items-center justify-end gap-2 pt-2 border-t border-white/5">' +
+                            '<button onclick="openCreateClassModal(' + cls.id + ')" class="px-3 py-1 text-xs rounded-lg bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600/40 transition">Редактировать</button>' +
+                            '<button onclick="deleteAdminClass(' + cls.id + ')" class="px-3 py-1 text-xs rounded-lg bg-red-600/20 text-red-300 hover:bg-red-600/40 transition">Удалить</button>' +
+                        '</div>' +
+                    '</div>';
+                }).join('');
+            } catch (err) {
+                listEl.innerHTML = '<div class="col-span-full text-center py-12 text-red-400">Ошибка загрузки.</div>';
+            }
+        }
+
+        // Load users and classes on first tab switch (lazy-loaded, not on page load)
+        var adminUsersLoaded = false;
+        var adminClassesLoaded = false;
+        var adminMaterialsLoaded = false;
+        var adminHomeworksLoaded = false;
+
+        // --- Load & Render Homeworks ---
+        async function loadHomeworks() {
+            var listEl = document.getElementById('homeworksList');
+            try {
+                var res = await fetch('/admin-panel/list-homeworks/');
+                var data = await res.json();
+                if (data.status !== 'ok' || !data.homeworks || data.homeworks.length === 0) {
+                    listEl.innerHTML = '<div class="text-center py-16 rounded-2xl border bg-gray-900/40 border-white/10">' +
+                        '<div class="text-5xl mb-4">📝</div>' +
+                        '<h3 class="text-lg font-bold mb-2 text-white">No homework yet</h3>' +
+                        '<p class="text-sm text-gray-500">Click "Add Homework" to create your first assignment.</p></div>';
+                    return;
+                }
+                listEl.innerHTML = data.homeworks.map(function(hw) {
+                    var statusColor = hw.status === 'checking' ? 'bg-amber-600/20 text-amber-300' :
+                                      hw.status === 'graded' ? 'bg-emerald-600/20 text-emerald-300' :
+                                      'bg-blue-600/20 text-blue-300';
+                    var statusLabel = hw.status === 'checking' ? 'На проверке' :
+                                      hw.status === 'graded' ? 'Оцененное' : 'В процессе';
+                    var globalBadge = hw.is_global ? '<span class="px-2 py-0.5 rounded text-xs font-medium bg-purple-600/20 text-purple-300">Global</span>' : '';
+                    var deadlineStr = hw.deadline ? 'Deadline: ' + new Date(hw.deadline).toLocaleDateString('ru-RU') : '';
+                    var contentPreview = '';
+                    if (hw.content_blocks && hw.content_blocks.length > 0) {
+                        contentPreview = '<div class="mt-3 pt-3 border-t border-white/5 rendered-content">' + renderBlocksHTML(hw.content_blocks) + '</div>';
+                    }
+                    return '<div class="p-4 rounded-xl border bg-gray-900/60 border-white/10 transition hover:shadow-md">' +
+                        '<div class="flex items-start justify-between mb-2">' +
+                            '<div class="flex items-center gap-3 flex-1">' +
+                                '<div class="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center text-xl bg-gradient-to-br from-indigo-900 to-purple-900">📝</div>' +
+                                '<div class="flex-1 min-w-0">' +
+                                    '<h4 class="font-bold text-sm text-white truncate">' + hw.title + '</h4>' +
+                                    '<div class="flex items-center gap-2 mt-1">' +
+                                        '<span class="px-2 py-0.5 rounded text-xs font-medium ' + statusColor + '">' + statusLabel + '</span>' +
+                                        globalBadge +
+                                    '</div>' +
+                                    '<p class="text-xs text-gray-500 mt-1">By ' + hw.user + (deadlineStr ? ' • ' + deadlineStr : '') + '</p>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        contentPreview +
+                        '<div class="flex items-center justify-end gap-2 mt-3 pt-3 border-t border-white/5">' +
+                            '<button onclick="openHomeworkModal(' + hw.id + ')" class="px-3 py-1 text-xs rounded-lg bg-indigo-600/20 text-indigo-300 hover:bg-indigo-600/40 transition">Edit</button>' +
+                            '<button onclick="deleteHomework(' + hw.id + ')" class="px-3 py-1 text-xs rounded-lg bg-red-600/20 text-red-300 hover:bg-red-600/40 transition">Delete</button>' +
+                        '</div>' +
+                    '</div>';
+                }).join('');
+            } catch (err) {
+                listEl.innerHTML = '<div class="text-center py-12 text-red-400">Failed to load homework.</div>';
+            }
+        }
+
+        // =====================================================
+        // Admin Chat — Separate Support & Teacher Inboxes
+        // =====================================================
+        var adminChatPollingInterval = null;
+
+        // Generic function to load messages for a specific room
+        function adminLoadChatMessagesForRoom(room) {
+            var containerId = room === 'support' ? 'adminSupportChatMessages' : 'adminTeacherChatMessages';
+            var selectorId = room === 'support' ? 'adminSupportChatStudentSelector' : 'adminTeacherChatStudentSelector';
+            var selectId = room === 'support' ? 'adminSupportChatRecipientSelect' : 'adminTeacherChatRecipientSelect';
+
+            fetch('/chat/load/?room=' + room + '&limit=50')
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data.status === 'ok') {
+                    adminRenderMessagesToContainer(data.messages, containerId);
+                    adminUpdateStudentSelectorForRoom(data.messages, selectorId, selectId);
+                }
+            })
+            .catch(function(err) {
+                console.error('Admin chat load error (' + room + '):', err);
+            });
+        }
+
+        // Load both rooms
+        function adminLoadAllChatMessages() {
+            adminLoadChatMessagesForRoom('support');
+            adminLoadChatMessagesForRoom('teacher');
+        }
+
+        // Send message for a specific room
+        function adminSendChatMessage(room) {
+            var inputId = room === 'support' ? 'adminSupportChatMessageInput' : 'adminTeacherChatMessageInput';
+            var selectId = room === 'support' ? 'adminSupportChatRecipientSelect' : 'adminTeacherChatRecipientSelect';
+
+            var input = document.getElementById(inputId);
+            var text = input.value.trim();
+            if (!text) return;
+
+            var recipientId = document.getElementById(selectId).value;
+            if (recipientId) recipientId = parseInt(recipientId, 10);
+
+            fetch('/chat/send/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken(),
+                },
+                body: JSON.stringify({
+                    room: room,
+                    message_text: text,
+                    recipient_id: recipientId || null,
+                })
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data.status === 'ok') {
+                    input.value = '';
+                    adminLoadChatMessagesForRoom(room);
+                } else {
+                    showToast('Ошибка: ' + data.message, 'error');
+                }
+            })
+            .catch(function(err) {
+                console.error('Admin chat send error (' + room + '):', err);
+            });
+        }
+
+        function adminUpdateStudentSelectorForRoom(messages, selectorId, selectId) {
+            var selector = document.getElementById(selectorId);
+            var select = document.getElementById(selectId);
+            if (!selector || !select) return;
+            var studentIds = {};
+
+            messages.forEach(function(msg) {
+                if (msg.sender_role === 'student' && !msg.is_mine) {
+                    studentIds[msg.sender_id] = msg.sender;
+                }
+            });
+
+            var ids = Object.keys(studentIds);
+            if (ids.length > 0) {
+                selector.classList.remove('hidden');
+                var options = '<option value="">— Broadcast (all students) —</option>';
+                ids.forEach(function(id) {
+                    options += '<option value="' + id + '">' + studentIds[id] + '</option>';
+                });
+                select.innerHTML = options;
+            } else {
+                selector.classList.add('hidden');
+            }
+        }
+
+        // Delete a message (admin only)
+        function adminDeleteMessage(messageId, containerId) {
+            if (!confirm('Удалить это сообщение?')) return;
+
+            fetch('/chat/delete/' + messageId + '/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken(),
+                }
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data.status === 'ok') {
+                    // Reload the room messages
+                    var room = containerId === 'adminSupportChatMessages' ? 'support' : 'teacher';
+                    adminLoadChatMessagesForRoom(room);
+                } else {
+                    alert('Ошибка: ' + data.message);
+                }
+            })
+            .catch(function(err) {
+                console.error('Delete message error:', err);
+                alert('Ошибка при удалении сообщения.');
+            });
+        }
+
+        function adminRenderMessagesToContainer(messages, containerId) {
+            var container = document.getElementById(containerId);
+            if (!container) return;
+            if (!messages || messages.length === 0) {
+                container.innerHTML = '<div class="text-center py-8 text-gray-500">Нет сообщений.</div>';
+                return;
+            }
+
+            var escapeHtml = function(text) {
+                var div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            };
+
+            container.innerHTML = messages.map(function(msg) {
+                var isMine = msg.is_mine;
+                var time = new Date(msg.timestamp).toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
+                var roleBadge = msg.sender_role === 'admin' ? '👑' : msg.sender_role === 'teacher' ? '👨‍🏫' : '🎓';
+
+                return '<div class="flex ' + (isMine ? 'justify-end' : 'justify-start') + '">' +
+                    '<div class="max-w-[75%]">' +
+                    '<div class="text-xs text-gray-500 mb-1 ' + (isMine ? 'text-right' : '') + '">' +
+                        (isMine ? 'Вы' : msg.sender) + ' ' + roleBadge +
+                        '<span class="ml-2">' + time + '</span>' +
+                    '</div>' +
+                    '<div class="px-4 py-2 rounded-xl ' +
+                        (isMine ? 'bg-indigo-600 text-white rounded-br-md' : 'bg-gray-800 text-gray-200 rounded-bl-md') +
+                        '">' +
+                        escapeHtml(msg.message_text) +
+                    '</div>' +
+                    '<button onclick="adminDeleteMessage(' + msg.id + ', \'' + containerId + '\')" class="mt-1 px-2 py-0.5 text-xs rounded bg-red-600/20 text-red-400 hover:bg-red-600/40 transition" title="Удалить сообщение">✕</button>' +
+                '</div></div>';
+            }).join('');
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Enter key for admin chat inputs
+        (function() {
+            var supportInput = document.getElementById('adminSupportChatMessageInput');
+            if (supportInput) {
+                supportInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        adminSendChatMessage('support');
+                    }
+                });
+            }
+            var teacherInput = document.getElementById('adminTeacherChatMessageInput');
+            if (teacherInput) {
+                teacherInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        adminSendChatMessage('teacher');
+                    }
+                });
+            }
+        })();
+
+    </script>
+</body>
+</html>

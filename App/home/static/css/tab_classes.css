@@ -1,0 +1,116 @@
+/* Classes tab styles */
+.classes-section {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.classes-section h2 {
+    color: var(--text-h2);
+    font-size: 22px;
+    margin-bottom: 20px;
+}
+
+.classes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 20px;
+}
+
+.class-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-card);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.3s ease;
+}
+
+.class-card:hover {
+    border-color: var(--accent-primary);
+    transform: translateY(-2px);
+}
+
+.class-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--bg-rank-border);
+}
+
+.class-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-heading);
+}
+
+.class-student-count {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent-primary);
+    background: var(--bg-pill);
+    padding: 4px 10px;
+    border-radius: 9999px;
+}
+
+.class-description {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    line-height: 1.5;
+}
+
+.class-teacher {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+}
+
+.class-students-list h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-heading);
+    margin-bottom: 8px;
+}
+
+.class-students-list ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.student-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: var(--bg-pill);
+    border-radius: 8px;
+    margin-bottom: 6px;
+    transition: background-color 0.3s ease;
+}
+
+.student-name {
+    font-size: 14px;
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.student-xp {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.class-no-students {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+.classes-empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+}

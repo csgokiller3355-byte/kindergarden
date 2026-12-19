@@ -1,0 +1,6 @@
+
+edudash-*.json
+.env
+.venv/
+db.sqlite3
+staticfiles/

@@ -1,0 +1,469 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="page_title">Детский сад 190-й — Официальный сайт</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/landing.css' %}?v=landing-i18n-11">
+</head>
+<body>
+
+    <!-- ===== TOP BAR ===== -->
+    <header class="top-bar">
+        <div class="top-bar-inner">
+            <a href="#hero" class="top-bar-logo" aria-label="Детский сад 190-й" data-i18n-attr="aria-label:logo_text">
+                <span class="logo-icon">🌻</span>
+                <span class="logo-text" data-i18n="logo_text">Детский сад 190-й</span>
+            </a>
+            <nav class="top-bar-nav" aria-label="Основная навигация" data-i18n-attr="aria-label:nav_aria">
+                <a href="#programs" data-i18n="nav_programs">Программы</a>
+                <a href="#about" data-i18n="nav_about">О нас</a>
+                <a href="#geolocation" data-i18n="nav_location">Как найти</a>
+                <a href="#contacts" data-i18n="nav_contacts">Контакты</a>
+            </nav>
+            <div class="top-bar-actions">
+                <div class="lang-switcher" role="group" aria-label="Выбор языка" data-i18n-attr="aria-label:language_aria">
+                    <button type="button" class="lang-btn active" data-lang="ru">RU</button>
+                    <span class="lang-sep">/</span>
+                    <button type="button" class="lang-btn" data-lang="uz">UZ</button>
+                    <span class="lang-sep">/</span>
+                    <button type="button" class="lang-btn" data-lang="en">EN</button>
+                </div>
+                <a href="{% url 'main' %}" class="login-btn" data-i18n="login_btn">Войти</a>
+            </div>
+        </div>
+        <nav class="page-tabs" role="tablist" aria-label="Разделы сайта" data-i18n-attr="aria-label:page_tabs_aria">
+            <button type="button" class="page-tab active" role="tab" aria-selected="true" data-tab="about" data-i18n="tab_about">О нас</button>
+            <button type="button" class="page-tab" role="tab" aria-selected="false" data-tab="cartoons" data-i18n="tab_cartoons">Мультики</button>
+        </nav>
+    </header>
+
+    <section id="cartoons-section" class="cartoons-section" hidden>
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag" data-i18n="cartoons_tag">Для всей семьи</span>
+                <h1 class="section-title" data-i18n="cartoons_title">Мультики</h1>
+                <p class="section-desc" data-i18n="cartoons_subtitle">Полезные и интересные мультфильмы для детей нашего сада.</p>
+            </div>
+            <div class="cartoon-filters" role="group" aria-label="Фильтр мультфильмов" data-i18n-attr="aria-label:cartoon_filter_aria">
+                <button type="button" class="cartoon-filter active" data-cartoon-lang="all" aria-pressed="true" data-i18n="cartoon_filter_all">Все</button>
+                <button type="button" class="cartoon-filter" data-cartoon-lang="uz" aria-pressed="false" data-i18n="cartoon_filter_uz">Узбекские</button>
+                <button type="button" class="cartoon-filter" data-cartoon-lang="ru" aria-pressed="false" data-i18n="cartoon_filter_ru">Русские</button>
+                <button type="button" class="cartoon-filter" data-cartoon-lang="en" aria-pressed="false" data-i18n="cartoon_filter_en">Английские</button>
+            </div>
+            <div class="cartoons-grid">
+                <article class="cartoon-card" data-lang="uz">
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/ss8FkX4WU_w?rel=0&playsinline=1" title="Бек и Лола — Ягнёнок" data-i18n-attr="title:cartoon_1_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_uz">Узбекский</span><h2 data-i18n="cartoon_1_title">Бек и Лола — Ягнёнок</h2><p data-i18n="cartoon_1_desc">Добрая история о Беке, Лоле и маленьком ягнёнке.</p></div>
+                </article>
+                <article class="cartoon-card" data-lang="uz">
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/qbbO8BQeGkY?rel=0&playsinline=1" title="Яшил Макон — На отдыхе" data-i18n-attr="title:cartoon_2_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_uz">Узбекский</span><h2 data-i18n="cartoon_2_title">Яшил Макон — На отдыхе</h2><p data-i18n="cartoon_2_desc">Приключение о весёлом отдыхе и заботе о природе.</p></div>
+                </article>
+                <article class="cartoon-card" data-lang="uz">
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/pyI5xhDbOKQ?rel=0&playsinline=1" title="Рустам и Саид (серии 1–3)" data-i18n-attr="title:cartoon_3_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_uz">Узбекский</span><h2 data-i18n="cartoon_3_title">Рустам и Саид (серии 1–3)</h2><p data-i18n="cartoon_3_desc">Три истории о приключениях друзей Рустама и Саида.</p></div>
+                </article>
+                <article class="cartoon-card" data-lang="uz">
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/lqYmsIjBwKQ?rel=0&playsinline=1" title="Пять маленьких малышей" data-i18n-attr="title:cartoon_4_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_uz">Узбекский</span><h2 data-i18n="cartoon_4_title">Пять маленьких малышей</h2><p data-i18n="cartoon_4_desc">Весёлые песенки для малышей и всей семьи.</p></div>
+                </article>
+                <article class="cartoon-card" data-lang="ru">
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/tay19RVx2fw?rel=0&playsinline=1" title="Трям! Здравствуйте!" data-i18n-attr="title:cartoon_5_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_ru">Русский</span><h2 data-i18n="cartoon_5_title">Трям! Здравствуйте!</h2><p data-i18n="cartoon_5_desc">Сказочная история о дружбе и добрых встречах.</p></div>
+                </article>
+                <article class="cartoon-card" data-lang="ru">
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/Cyu0bj58Wto?rel=0&playsinline=1" title="Петушок — Золотой гребешок" data-i18n-attr="title:cartoon_6_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_ru">Русский</span><h2 data-i18n="cartoon_6_title">Петушок — Золотой гребешок</h2><p data-i18n="cartoon_6_desc">Народная сказка о храбром петушке и его золотом гребешке.</p></div>
+                </article>
+                <article class="cartoon-card" data-lang="ru">
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/HhHt27j3Lc0?rel=0&playsinline=1" title="Первый урок — Сказка о медвежатах" data-i18n-attr="title:cartoon_7_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_ru">Русский</span><h2 data-i18n="cartoon_7_title">Первый урок — Сказка о медвежатах</h2><p data-i18n="cartoon_7_desc">Добрая сказка о медвежатах и их первом уроке.</p></div>
+                </article>
+                <article class="cartoon-card" data-lang="ru">
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/6Bjod_bj6_8?rel=0&playsinline=1" title="Мама для мамонтёнка и Крошка Енот" data-i18n-attr="title:cartoon_8_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_ru">Русский</span><h2 data-i18n="cartoon_8_title">Мама для мамонтёнка и Крошка Енот</h2><p data-i18n="cartoon_8_desc">Две добрые истории о дружбе, семье и поиске близких.</p></div>
+                </article>
+                <article class="cartoon-card" data-lang="en">
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/e_04ZrNroTo?rel=0&playsinline=1" title="Колёса автобуса (Wheels on the Bus)" data-i18n-attr="title:cartoon_9_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_en">Английский</span><h2 data-i18n="cartoon_9_title">Колёса автобуса (Wheels on the Bus)</h2><p data-i18n="cartoon_9_desc">Весёлая песенка про колёса, которые крутятся снова и снова.</p></div>
+                </article>
+                <article class="cartoon-card" data-lang="en">
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/ygcN65SlLFg?rel=0&playsinline=1" title="Тик-так, часики (Hickory Dickory Dock)" data-i18n-attr="title:cartoon_10_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_en">Английский</span><h2 data-i18n="cartoon_10_title">Тик-так, часики (Hickory Dickory Dock)</h2><p data-i18n="cartoon_10_desc">Ритмичная песенка о мышонке, часах и времени.</p></div>
+                </article>
+                <article class="cartoon-card" data-lang="en">
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/o04HM1InBIM?rel=0&playsinline=1" title="Учим цвета с шариками (Learn Colors)" data-i18n-attr="title:cartoon_11_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_en">Английский</span><h2 data-i18n="cartoon_11_title">Учим цвета с шариками (Learn Colors)</h2><p data-i18n="cartoon_11_desc">Знакомимся с цветами вместе с яркими шариками.</p></div>
+                </article>
+                <article class="cartoon-card" data-lang="en">
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/_PIrMqki64g?rel=0&playsinline=1" title="Части лица (This Is My Head)" data-i18n-attr="title:cartoon_12_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_en">Английский</span><h2 data-i18n="cartoon_12_title">Части лица (This Is My Head)</h2><p data-i18n="cartoon_12_desc">Простая песенка, которая знакомит с частями лица.</p></div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== HERO SECTION ===== -->
+    <section class="hero" id="hero">
+        <div class="hero-bg" style="background-image: url('https://avatars.mds.yandex.net/get-altay/4804646/2a00000179257804e141769dddcd49814300/XXXL');"></div>
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <div class="hero-badge" data-i18n="hero_badge">С 1980 года</div>
+            <h1 class="hero-title" data-i18n="hero_title">Детский сад 190-й</h1>
+            <p class="hero-subtitle" data-i18n="hero_subtitle">
+                Тёплый дом для вашего ребёнка, где каждый день наполнен открытием, игрой и заботой.
+            </p>
+            <div class="hero-actions">
+                <a href="#programs" class="btn btn-primary" data-i18n="hero_btn_programs">Наши программы</a>
+                <a href="#contacts" class="btn btn-outline" data-i18n="hero_btn_contact">Связаться с нами</a>
+            </div>
+            <div class="hero-stats">
+                <div class="stat-card">
+                    <span class="stat-number" data-i18n="stat_children_value">400+</span>
+                    <span class="stat-label" data-i18n="stat_children">Детей</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" data-i18n="stat_groups_value">14</span>
+                    <span class="stat-label" data-i18n="stat_groups">Групп</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" data-i18n="stat_teachers_value">25+</span>
+                    <span class="stat-label" data-i18n="stat_teachers">Педагогов</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-number" data-i18n="stat_experience_value">46+</span>
+                    <span class="stat-label" data-i18n="stat_experience">Лет опыта</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== HIGHLIGHTS / ABOUT SECTION ===== -->
+    <section class="highlights" id="about">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag" data-i18n="highlights_tag">Почему мы</span>
+                <h2 class="section-title" data-i18n="highlights_title">Ваш ребёнок в надёжных руках</h2>
+                <p class="section-desc" data-i18n="highlights_desc">
+                    Мы создаём безопасную и вдохновляющую среду, где каждый ребёнок раскрывает свой потенциал.
+                </p>
+            </div>
+            <div class="highlights-grid">
+                <div class="highlight-card">
+                    <div class="highlight-icon">🎨</div>
+                    <h3 data-i18n="hl1_title">Творческое развитие</h3>
+                    <p data-i18n="hl1_desc">Рисование, лепка, музыка и театр — раскрываем креативность каждого ребёнка через игровые занятия.</p>
+                </div>
+                <div class="highlight-card">
+                    <div class="highlight-icon">📚</div>
+                    <h3 data-i18n="hl2_title">Раннее обучение</h3>
+                    <p data-i18n="hl2_desc">Буквы, цифры, логика и речь — мягкая подготовка к школе в игровой форме без стресса.</p>
+                </div>
+                <div class="highlight-card">
+                    <div class="highlight-icon">🍎</div>
+                    <h3 data-i18n="hl3_title">Здоровое питание</h3>
+                    <p data-i18n="hl3_desc">Свежие блюда из натуральных продуктов, составленные с учётом возрастных потребностей каждого ребёнка.</p>
+                </div>
+                <div class="highlight-card">
+                    <div class="highlight-icon">🏃</div>
+                    <h3 data-i18n="hl4_title">Активный отдых</h3>
+                    <p data-i18n="hl4_desc">Просторные площадки, спортивный зал и ежедневная физкультура на свежем воздухе.</p>
+                </div>
+                <div class="highlight-card">
+                    <div class="highlight-icon">👩‍⚕️</div>
+                    <h3 data-i18n="hl5_title">Медицинский контроль</h3>
+                    <p data-i18n="hl5_desc">Штатный врач и медсестра следят за здоровьем каждого ребёнка каждый день.</p>
+                </div>
+                <div class="highlight-card">
+                    <div class="highlight-icon">🤝</div>
+                    <h3 data-i18n="hl6_title">Адаптация с заботой</h3>
+                    <p data-i18n="hl6_desc">Индивидуальный подход к каждому ребёнку при поступлении — мягкое и бережное вхождение в коллектив.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== PROGRAMS BY AGE ===== -->
+    <section class="programs" id="programs">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag" data-i18n="programs_tag">Программы</span>
+                <h2 class="section-title" data-i18n="programs_title">Занятия по возрасту</h2>
+                <p class="section-desc" data-i18n="programs_desc">
+                    Каждая возрастная группа имеет свою программу, разработанную педагогами и психологами.
+                </p>
+            </div>
+            <!-- Age division info block -->
+            <div class="age-division-banner">
+                <div class="age-division-inner">
+                    <span class="age-division-icon">👶</span>
+                    <p class="age-division-text" data-i18n="age_division_text">
+                        В нашем саду <strong>14 групп</strong>, разделённых на <strong>4 возрастные категории</strong>:<br>
+                        Трёхлетки (3–4 года) · Четырёхлетки (4–5 лет) · Пятилетки (5–6 лет) · Шестилетки (6–7 лет)
+                    </p>
+                </div>
+            </div>
+
+            <div class="programs-grid">
+                <!-- Трёхлетки (3–4 года) — 4 группы -->
+                <div class="program-card">
+                    <div class="program-badge" data-i18n="p1_badge">4 группы</div>
+                    <div class="program-image" style="background-image: url('https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=800&q=80');"></div>
+                    <div class="program-body">
+                        <span class="program-age" data-i18n="p1_age">3 — 4 года</span>
+                        <h3 data-i18n="p1_title">Трёхлетки</h3>
+                        <p data-i18n="p1_desc">Нежная адаптация к саду, сенсорное познание мира, первые слова и эмоции, развитие мелкой моторики и совместной игры.</p>
+                        <ul class="program-features">
+                            <li data-i18n="p1_f1">🧩 Сенсорное познание</li>
+                            <li data-i18n="p1_f2">✋ Мелкая моторика</li>
+                            <li data-i18n="p1_f3">🗣 Речь и словарный запас</li>
+                            <li data-i18n="p1_f4">🤗 Мягкая адаптация</li>
+                            <li data-i18n="p1_f5">😊 Распознавание эмоций</li>
+                            <li data-i18n="p1_f6">🤝 Совместная игра</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Четырёхлетки (4–5 лет) — 4 группы -->
+                <div class="program-card">
+                    <div class="program-badge" data-i18n="p2_badge">4 группы</div>
+                    <div class="program-image" style="background-image: url('https://images.unsplash.com/photo-1587654780291-39c9404d746b?auto=format&fit=crop&w=800&q=80');"></div>
+                    <div class="program-body">
+                        <span class="program-age" data-i18n="p2_age">4 — 5 лет</span>
+                        <h3 data-i18n="p2_title">Четырёхлетки</h3>
+                        <p data-i18n="p2_desc">Первые шаги в логике и счёте, творческое рисование и лепка, музыкальный ритм, общение в малых командах и навыки наблюдения.</p>
+                        <ul class="program-features">
+                            <li data-i18n="p2_f1">🔢 Ранняя логика и счёт</li>
+                            <li data-i18n="p2_f2">🎨 Творческое рисование и лепка</li>
+                            <li data-i18n="p2_f3">🎵 Музыкальный ритм</li>
+                            <li data-i18n="p2_f4">💬 Общение в малых командах</li>
+                            <li data-i18n="p2_f5">👀 Любопытство и наблюдение</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Пятилетки (5–6 лет) — 3 группы -->
+                <div class="program-card">
+                    <div class="program-badge" data-i18n="p3_badge">3 группы</div>
+                    <div class="program-image" style="background-image: url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRNoHBP2asFJ1d1vK4SY6t-4vChA6dHJ4jwQ-5s9E9e3g&s=10');"></div>
+                    <div class="program-body">
+                        <span class="program-age" data-i18n="p3_age">5 — 6 лет</span>
+                        <h3 data-i18n="p3_title">Пятилетки</h3>
+                        <p data-i18n="p3_desc">Подготовка к грамоте и фонематический слух, основы математики, связная речь и рассказывание, самостоятельность и групповые проекты.</p>
+                        <ul class="program-features">
+                            <li data-i18n="p3_f1">📖 Предграмотность и фонематика</li>
+                            <li data-i18n="p3_f2">📐 Основы математики</li>
+                            <li data-i18n="p3_f3">🎭 Рассказывание и связная речь</li>
+                            <li data-i18n="p3_f4">🌱 Независимость и самообслуживание</li>
+                            <li data-i18n="p3_f5">📋 Групповые проектные задачи</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Шестилетки (6–7 лет) — 3 группы -->
+                <div class="program-card">
+                    <div class="program-badge" data-i18n="p4_badge">3 группы</div>
+                    <div class="program-image" style="background-image: url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQxIXLaQ-_gRyQ3aaK8yphFiZLfTGZ0SC-p_nJ_dzzqkw&s=10');"></div>
+                    <div class="program-body">
+                        <span class="program-age" data-i18n="p4_age">6 — 7 лет</span>
+                        <h3 data-i18n="p4_title">Шестилетки</h3>
+                        <p data-i18n="p4_desc">Комплексная подготовка к школе: чтение и письмо, логические задачи, концентрация и настойчивость, командная работа и самоорганизация.</p>
+                        <ul class="program-features">
+                            <li data-i18n="p4_f1">📚 Комплексная подготовка к школе</li>
+                            <li data-i18n="p4_f2">✏️ Чтение и письмо</li>
+                            <li data-i18n="p4_f3">🧩 Логические задачи</li>
+                            <li data-i18n="p4_f4">🎯 Концентрация и настойчивость</li>
+                            <li data-i18n="p4_f5">🤝 Командная работа и самоорганизация</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== PHOTO GALLERY STRIP ===== -->
+    <section class="gallery-strip">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag" data-i18n="gallery_tag">Галерея</span>
+                <h2 class="section-title" data-i18n="gallery_title">Жизнь нашего сада</h2>
+            </div>
+            <div class="gallery-grid">
+                <div class="gallery-item large" style="background-image: url('https://lh3.googleusercontent.com/grass-cs/AABkmLeVIbMYsluTHhlnNoMMRF4v8GC4N7oqEhsxRVvMKA7o58A8Pky6Zn5251-rKbiJicxi-qNpSIxvGInf4FgktmQQc3J_VCSJ5H7mlaXMxdNiW6oS6lnlqz05nu_oZ1Mup4w1RrfJ=w408-h306-k-no');">
+                    <span class="gallery-caption" data-i18n="gal1">Прогулки и игры на свежем воздухе</span>
+                </div>
+                <div class="gallery-item" style="background-image: url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR3usMpiL1XUagYPmV_tEMI8sTKHvHmCPycb_Var_GW1w&s=10');">
+                    <span class="gallery-caption" data-i18n="gal2">Творческие занятия</span>
+                </div>
+                <div class="gallery-item" style="background-image: url('https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=800&q=80');">
+                    <span class="gallery-caption" data-i18n="gal3">Детские активности</span>
+                </div>
+                <div class="gallery-item" style="background-image: url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSJI0ZB_8xdldNLSQoo9OXsafyKi7g4fGDl-R3cpu1BEg&s=10');">
+                    <span class="gallery-caption" data-i18n="gal4">Чтение и обучение</span>
+                </div>
+                <div class="gallery-item" style="background-image: url('https://images.unsplash.com/photo-1560785496-3c9d27877182?auto=format&fit=crop&w=800&q=80');">
+                    <span class="gallery-caption" data-i18n="gal5">Развивающие игры</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== GEOLOCATION SECTION ===== -->
+    <section class="geolocation" id="geolocation">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag" data-i18n="geo_tag">Расположение</span>
+                <h2 class="section-title" data-i18n="geo_title">Как нас найти</h2>
+                <p class="section-desc" data-i18n="geo_desc">
+                    Мы расположены в районе Машрабув, Ташкент, рядом с МИОС и другими образовательными учреждениями.
+                </p>
+            </div>
+            <div class="geo-content">
+                <div class="geo-map">
+                    <iframe
+                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3000!2d69.22!3d41.28!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3f6a18b0c0b0b0b0%3A0x0!2s86MX%2B2PH%2C%20Toshkent!5e0!3m2!1sru!2s!4v1"
+                        width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade">
+                    </iframe>
+                </div>
+                <div class="geo-info">
+                    <div class="geo-card">
+                        <h3 data-i18n="geo_address_title">📍 Адрес</h3>
+                        <p data-i18n="geo_address">86MX+2PH, Ташкент, Toshkent</p>
+                        <p class="geo-card-note" data-i18n="geo_address_note">Район Машрабув, рядом с МИОС (Международная школа)</p>
+                    </div>
+                    <div class="geo-card">
+                        <h3 data-i18n="geo_surroundings_title">🏫 Окрестности</h3>
+                        <p data-i18n="geo_surroundings_desc">Рядом с нами расположены <strong>МИОС</strong> (Международная школа), парковые зоны, магазины и медицинские учреждения. Удобная транспортная развязка и пешеходные маршруты.</p>
+                    </div>
+                    <div class="geo-card">
+                        <h3 data-i18n="geo_transport_title">🚌 Транспорт</h3>
+                        <p data-i18n="geo_transport_1">Остановка общественного транспорта в 5 минутах ходьбы.</p>
+                        <p data-i18n="geo_transport_2">Удобный подъезд для автомобилей, парковка у входа.</p>
+                    </div>
+                    <div class="geo-card">
+                        <h3 data-i18n="geo_hours_title">🕐 Режим работы</h3>
+                        <p data-i18n="geo_hours_1">Понедельник — Пятница: <strong>07:30 — 18:00</strong></p>
+                        <p data-i18n="geo_hours_2">Суббота — Воскресенье: <strong>выходной</strong></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== FAQ SECTION ===== -->
+    <section class="faq" id="faq">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag" data-i18n="faq_tag">Вопросы</span>
+                <h2 class="section-title" data-i18n="faq_title">Часто задаваемые вопросы</h2>
+            </div>
+            <div class="faq-list">
+                <div class="faq-item">
+                    <button class="faq-question">
+                        <span data-i18n="faq1_q">Как записать ребёнка в детский сад?</span>
+                        <span class="faq-toggle">+</span>
+                    </button>
+                    <div class="faq-answer">
+                        <p data-i18n="faq1_a">Для записи необходимо обратиться в приёмную сада с паспортом родителя, свидетельством о рождении ребёнка и медицинской картой. Запись ведётся с января по март на следующий год.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">
+                        <span data-i18n="faq2_q">Какой режим дня в саду?</span>
+                        <span class="faq-toggle">+</span>
+                    </button>
+                    <div class="faq-answer">
+                        <p data-i18n="faq2_a">Приём детей с 08:00. Завтрак в 10:00, занятия, прогулка, обед в 12:00, тихий час, полдник в 16:00. Забирают детей с 17:00 до 18:00.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">
+                        <span data-i18n="faq3_q">Организовано ли питание?</span>
+                        <span class="faq-toggle">+</span>
+                    </button>
+                    <div class="faq-answer">
+                        <p data-i18n="faq3_a">Да, в саду организовано питание: завтрак, обед и полдник. Меню составлено с учётом возрастных потребностей и обновляется еженедельно. Учитываем аллергии и особые потребности.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">
+                        <span data-i18n="faq4_q">Есть ли дополнительные занятия?</span>
+                        <span class="faq-toggle">+</span>
+                    </button>
+                    <div class="faq-answer">
+                        <p data-i18n="faq4_a">Да, мы предлагаем дополнительные занятия: английский язык, шахматы, танцы, «Почемучка», логопед (при необходимости). Занятия проводятся после тихого часа.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question">
+                        <span data-i18n="faq5_q">Как проходит адаптация нового ребёнка?</span>
+                        <span class="faq-toggle">+</span>
+                    </button>
+                    <div class="faq-answer">
+                        <p data-i18n="faq5_a">Адаптация проходит постепенно: в первую неделю ребёнок проводит в саду 2–3 часа с родителем, затем время постепенно увеличивается. За каждым новым ребёнком закрепляется воспитатель-наставник.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== CONTACTS SECTION ===== -->
+    <section class="contacts" id="contacts">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-tag" data-i18n="contacts_tag">Контакты</span>
+                <h2 class="section-title" data-i18n="contacts_title">Свяжитесь с нами</h2>
+                <p class="section-desc" data-i18n="contacts_desc">
+                    Мы всегда рады ответить на ваши вопросы и пригласить вас на экскурсию.
+                </p>
+            </div>
+            <div class="contacts-grid">
+                <div class="contact-card">
+                    <div class="contact-icon">📞</div>
+                    <h3 data-i18n="contact_phone_title">Телефон</h3>
+                    <p><a href="tel:+998774026666" data-i18n="contact_phone" data-i18n-attr="href:contact_phone_link" style="color:inherit;text-decoration:none;">+998774026666 +998970071441</a></p>
+                </div>
+                <div class="contact-card">
+                    <div class="contact-icon">✉️</div>
+                    <h3 data-i18n="contact_email_title">Электронная почта</h3>
+                    <p><a href="mailto:uchqun190mtm@gmail.com" data-i18n="contact_email" data-i18n-attr="href:contact_email_link" style="color:inherit;text-decoration:none;">uchqun190mtm@gmail.com</a></p>
+                </div>
+                <div class="contact-card">
+                    <div class="contact-icon">📍</div>
+                    <h3 data-i18n="contact_address_title">Адрес</h3>
+                    <p data-i18n="contact_address">86MX+2PH, Ташкент, Toshkent</p>
+                    <p><a class="contact-map-link" href="https://maps.app.goo.gl/XFRPus7bv3YdDBfe9" target="_blank" rel="noopener" data-i18n="contact_map_link">https://maps.app.goo.gl/XFRPus7bv3YdDBfe9</a></p>
+                </div>
+                <div class="contact-card">
+                    <div class="contact-icon">💬</div>
+                    <h3 data-i18n="contact_social_title">Социальные сети</h3>
+                    <div class="social-links">
+                        <a href="https://t.me/openmmmbot" class="social-link" target="_blank" rel="noopener">Telegram</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-inner">
+                <div class="footer-logo">
+                    <span class="logo-icon">🌻</span>
+                    <span data-i18n="footer_logo">Детский сад 190-й</span>
+                </div>
+                <p class="footer-copy" data-i18n="footer_copy">© 2024 Детский сад 190-й. Все права защищены.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{% static 'js/landing.js' %}?v=landing-i18n-11"></script>
+</body>
+</html>

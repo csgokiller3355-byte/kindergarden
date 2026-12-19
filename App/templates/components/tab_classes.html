@@ -1,0 +1,46 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/tab_classes.css' %}">
+
+<div class="tab-pane" id="classes">
+    <div class="classes-section">
+        <h2>Классы</h2>
+
+        {% if school_classes %}
+        <div class="classes-grid">
+            {% for cls in school_classes %}
+            <div class="class-card">
+                <div class="class-card-header">
+                    <h3 class="class-name">{{ cls.name }}</h3>
+                    <span class="class-student-count">{{ cls.students.count }} студентов</span>
+                </div>
+                {% if cls.description %}
+                <p class="class-description">{{ cls.description }}</p>
+                {% endif %}
+                <div class="class-teacher">
+                    <span>👨‍🏫 {% if cls.teacher %}{{ cls.teacher.get_full_name }}{% else %}Без преподавателя{% endif %}</span>
+                </div>
+                {% if cls.students.all %}
+                <div class="class-students-list">
+                    <h4>Студенты:</h4>
+                    <ul>
+                        {% for student in cls.students.all %}
+                        <li class="student-item">
+                            <span class="student-name">{{ student.get_full_name|default:student.username }}</span>
+                            <span class="student-xp">{{ student.xp }} XP · {{ student.rank }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% else %}
+                <p class="class-no-students">Студенты не назначены.</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="classes-empty">
+            <p>Пока нет классов. Обратитесь к администратору.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
