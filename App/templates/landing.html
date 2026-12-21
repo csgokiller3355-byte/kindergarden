@@ -8,7 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/landing.css' %}?v=landing-i18n-11">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌻</text></svg>">
+    <link rel="stylesheet" href="{% static 'css/landing.css' %}?v=landing-i18n-28">
 </head>
 <body>
 
@@ -33,11 +34,11 @@
                     <span class="lang-sep">/</span>
                     <button type="button" class="lang-btn" data-lang="en">EN</button>
                 </div>
-                <a href="{% url 'main' %}" class="login-btn" data-i18n="login_btn">Войти</a>
             </div>
         </div>
         <nav class="page-tabs" role="tablist" aria-label="Разделы сайта" data-i18n-attr="aria-label:page_tabs_aria">
-            <button type="button" class="page-tab active" role="tab" aria-selected="true" data-tab="about" data-i18n="tab_about">О нас</button>
+            <button type="button" class="page-tab active" role="tab" aria-selected="true" data-tab="home" data-i18n="tab_home">Главная</button>
+            <button type="button" class="page-tab" role="tab" aria-selected="false" data-tab="about" data-i18n="tab_about">О нас</button>
             <button type="button" class="page-tab" role="tab" aria-selected="false" data-tab="cartoons" data-i18n="tab_cartoons">Мультики</button>
         </nav>
     </header>
@@ -57,52 +58,56 @@
             </div>
             <div class="cartoons-grid">
                 <article class="cartoon-card" data-lang="uz">
-                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/ss8FkX4WU_w?rel=0&playsinline=1" title="Бек и Лола — Ягнёнок" data-i18n-attr="title:cartoon_1_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_uz">Узбекский</span><h2 data-i18n="cartoon_1_title">Бек и Лола — Ягнёнок</h2><p data-i18n="cartoon_1_desc">Добрая история о Беке, Лоле и маленьком ягнёнке.</p></div>
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/sB24ZokEp78?rel=0&playsinline=1" title="Бек и Лола — Бараквой" data-i18n-attr="title:cartoon_1_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_uz">Узбекский</span><h2 data-i18n="cartoon_1_title">Бек и Лола — Бараквой</h2><p data-i18n="cartoon_1_desc">Бек и Лола рассказывают историю о дружелюбном котёнке Бараквое.</p></div>
                 </article>
                 <article class="cartoon-card" data-lang="uz">
-                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/qbbO8BQeGkY?rel=0&playsinline=1" title="Яшил Макон — На отдыхе" data-i18n-attr="title:cartoon_2_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_uz">Узбекский</span><h2 data-i18n="cartoon_2_title">Яшил Макон — На отдыхе</h2><p data-i18n="cartoon_2_desc">Приключение о весёлом отдыхе и заботе о природе.</p></div>
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/QCVd1f_5uJQ?rel=0&playsinline=1" title="Мороженое" data-i18n-attr="title:cartoon_2_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_uz">Узбекский</span><h2 data-i18n="cartoon_2_title">Мороженое</h2><p data-i18n="cartoon_2_desc">Бек и Лола учат детей терпению и вежливости в очереди за мороженым.</p></div>
                 </article>
                 <article class="cartoon-card" data-lang="uz">
-                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/pyI5xhDbOKQ?rel=0&playsinline=1" title="Рустам и Саид (серии 1–3)" data-i18n-attr="title:cartoon_3_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_uz">Узбекский</span><h2 data-i18n="cartoon_3_title">Рустам и Саид (серии 1–3)</h2><p data-i18n="cartoon_3_desc">Три истории о приключениях друзей Рустама и Саида.</p></div>
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/ZNApJgjfD-Y?rel=0&playsinline=1" title="Сказки" data-i18n-attr="title:cartoon_3_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_uz">Узбекский</span><h2 data-i18n="cartoon_3_title">Сказки</h2><p data-i18n="cartoon_3_desc">Бек и Лола отправляются в мир народных сказок и историй.</p></div>
                 </article>
                 <article class="cartoon-card" data-lang="uz">
-                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/lqYmsIjBwKQ?rel=0&playsinline=1" title="Пять маленьких малышей" data-i18n-attr="title:cartoon_4_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_uz">Узбекский</span><h2 data-i18n="cartoon_4_title">Пять маленьких малышей</h2><p data-i18n="cartoon_4_desc">Весёлые песенки для малышей и всей семьи.</p></div>
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/2uAZq1tl9IY?rel=0&playsinline=1" title="Цвета" data-i18n-attr="title:cartoon_4_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_uz">Узбекский</span><h2 data-i18n="cartoon_4_title">Цвета</h2><p data-i18n="cartoon_4_desc">Бек, Лола и дедушка помогают детям узнавать цвета и развивать мышление.</p></div>
                 </article>
                 <article class="cartoon-card" data-lang="ru">
-                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/tay19RVx2fw?rel=0&playsinline=1" title="Трям! Здравствуйте!" data-i18n-attr="title:cartoon_5_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_ru">Русский</span><h2 data-i18n="cartoon_5_title">Трям! Здравствуйте!</h2><p data-i18n="cartoon_5_desc">Сказочная история о дружбе и добрых встречах.</p></div>
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/9c5O3FRCfxs?rel=0&playsinline=1" title="Лолла" data-i18n-attr="title:cartoon_5_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_ru">Русский</span><h2 data-i18n="cartoon_5_title">Лолла</h2><p data-i18n="cartoon_5_desc">История о весёлой героине Лолле и её приключениях.</p></div>
                 </article>
                 <article class="cartoon-card" data-lang="ru">
-                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/Cyu0bj58Wto?rel=0&playsinline=1" title="Петушок — Золотой гребешок" data-i18n-attr="title:cartoon_6_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_ru">Русский</span><h2 data-i18n="cartoon_6_title">Петушок — Золотой гребешок</h2><p data-i18n="cartoon_6_desc">Народная сказка о храбром петушке и его золотом гребешке.</p></div>
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/jR8g_HblpSc?rel=0&playsinline=1" title="Трям! Здравствуйте!" data-i18n-attr="title:cartoon_6_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_ru">Русский</span><h2 data-i18n="cartoon_6_title">Трям! Здравствуйте!</h2><p data-i18n="cartoon_6_desc">Сказочная история о дружбе и добрых встречах.</p></div>
                 </article>
                 <article class="cartoon-card" data-lang="ru">
-                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/HhHt27j3Lc0?rel=0&playsinline=1" title="Первый урок — Сказка о медвежатах" data-i18n-attr="title:cartoon_7_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_ru">Русский</span><h2 data-i18n="cartoon_7_title">Первый урок — Сказка о медвежатах</h2><p data-i18n="cartoon_7_desc">Добрая сказка о медвежатах и их первом уроке.</p></div>
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/Cyu0bj58Wto?rel=0&playsinline=1" title="Петушок — Золотой гребешок" data-i18n-attr="title:cartoon_7_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_ru">Русский</span><h2 data-i18n="cartoon_7_title">Петушок — Золотой гребешок</h2><p data-i18n="cartoon_7_desc">Народная сказка о храбром петушке и его золотом гребешке.</p></div>
                 </article>
                 <article class="cartoon-card" data-lang="ru">
-                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/6Bjod_bj6_8?rel=0&playsinline=1" title="Мама для мамонтёнка и Крошка Енот" data-i18n-attr="title:cartoon_8_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_ru">Русский</span><h2 data-i18n="cartoon_8_title">Мама для мамонтёнка и Крошка Енот</h2><p data-i18n="cartoon_8_desc">Две добрые истории о дружбе, семье и поиске близких.</p></div>
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/HhHt27j3Lc0?rel=0&playsinline=1" title="Первый урок — Сказка о медвежатах" data-i18n-attr="title:cartoon_8_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_ru">Русский</span><h2 data-i18n="cartoon_8_title">Первый урок — Сказка о медвежатах</h2><p data-i18n="cartoon_8_desc">Добрая сказка о медвежатах и их первом уроке.</p></div>
                 </article>
                 <article class="cartoon-card" data-lang="en">
-                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/e_04ZrNroTo?rel=0&playsinline=1" title="Колёса автобуса (Wheels on the Bus)" data-i18n-attr="title:cartoon_9_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_en">Английский</span><h2 data-i18n="cartoon_9_title">Колёса автобуса (Wheels on the Bus)</h2><p data-i18n="cartoon_9_desc">Весёлая песенка про колёса, которые крутятся снова и снова.</p></div>
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/GzrjwOQpAl0?rel=0&playsinline=1" title="Колёса автобуса" data-i18n-attr="title:cartoon_9_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_en">Английский</span><h2 data-i18n="cartoon_9_title">Колёса автобуса</h2><p data-i18n="cartoon_9_desc">Песенка о колёсах автобуса и его пассажирах.</p></div>
                 </article>
                 <article class="cartoon-card" data-lang="en">
-                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/ygcN65SlLFg?rel=0&playsinline=1" title="Тик-так, часики (Hickory Dickory Dock)" data-i18n-attr="title:cartoon_10_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_en">Английский</span><h2 data-i18n="cartoon_10_title">Тик-так, часики (Hickory Dickory Dock)</h2><p data-i18n="cartoon_10_desc">Ритмичная песенка о мышонке, часах и времени.</p></div>
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/M6LoRZsHMSs?rel=0&playsinline=1" title="Если ты счастлив и знаешь об этом" data-i18n-attr="title:cartoon_10_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_en">Английский</span><h2 data-i18n="cartoon_10_title">Если ты счастлив и знаешь об этом</h2><p data-i18n="cartoon_10_desc">Песенка с простыми движениями, хлопками и притопами.</p></div>
                 </article>
                 <article class="cartoon-card" data-lang="en">
-                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/o04HM1InBIM?rel=0&playsinline=1" title="Учим цвета с шариками (Learn Colors)" data-i18n-attr="title:cartoon_11_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_en">Английский</span><h2 data-i18n="cartoon_11_title">Учим цвета с шариками (Learn Colors)</h2><p data-i18n="cartoon_11_desc">Знакомимся с цветами вместе с яркими шариками.</p></div>
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/eBVqcTEC3zQ?rel=0&playsinline=1" title="Один маленький пальчик" data-i18n-attr="title:cartoon_11_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_en">Английский</span><h2 data-i18n="cartoon_11_title">Один маленький пальчик</h2><p data-i18n="cartoon_11_desc">Двигательная песенка помогает запомнить названия частей тела.</p></div>
                 </article>
                 <article class="cartoon-card" data-lang="en">
-                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/_PIrMqki64g?rel=0&playsinline=1" title="Части лица (This Is My Head)" data-i18n-attr="title:cartoon_12_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_en">Английский</span><h2 data-i18n="cartoon_12_title">Части лица (This Is My Head)</h2><p data-i18n="cartoon_12_desc">Простая песенка, которая знакомит с частями лица.</p></div>
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/pZw9veQ76fo?rel=0&playsinline=1" title="Пять маленьких утят" data-i18n-attr="title:cartoon_12_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_en">Английский</span><h2 data-i18n="cartoon_12_title">Пять маленьких утят</h2><p data-i18n="cartoon_12_desc">Считаем утят вместе с весёлой песенкой.</p></div>
+                </article>
+                <article class="cartoon-card" data-lang="en">
+                    <div class="cartoon-video"><iframe src="https://www.youtube.com/embed/yCjJyiqpAuU?rel=0&playsinline=1" title="Мерцай, мерцай, маленькая звезда" data-i18n-attr="title:cartoon_13_title" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                    <div class="cartoon-card-body"><span class="cartoon-language" data-i18n="cartoon_badge_en">Английский</span><h2 data-i18n="cartoon_13_title">Мерцай, мерцай, маленькая звезда</h2><p data-i18n="cartoon_13_desc">Спокойная песенка о маленькой звезде.</p></div>
                 </article>
             </div>
         </div>
@@ -124,7 +129,7 @@
             </div>
             <div class="hero-stats">
                 <div class="stat-card">
-                    <span class="stat-number" data-i18n="stat_children_value">400+</span>
+                    <span class="stat-number" data-i18n="stat_children_value">480+</span>
                     <span class="stat-label" data-i18n="stat_children">Детей</span>
                 </div>
                 <div class="stat-card">
@@ -204,19 +209,19 @@
                     <span class="age-division-icon">👶</span>
                     <p class="age-division-text" data-i18n="age_division_text">
                         В нашем саду <strong>14 групп</strong>, разделённых на <strong>4 возрастные категории</strong>:<br>
-                        Трёхлетки (3–4 года) · Четырёхлетки (4–5 лет) · Пятилетки (5–6 лет) · Шестилетки (6–7 лет)
+                        Младшая группа (3–4 года) · Средняя группа (4–5 лет) · Старшая группа (5–6 лет) · Выпускная группа (6–7 лет)
                     </p>
                 </div>
             </div>
 
             <div class="programs-grid">
-                <!-- Трёхлетки (3–4 года) — 4 группы -->
+                <!-- Младшая группа (3–4 года) — 4 группы -->
                 <div class="program-card">
                     <div class="program-badge" data-i18n="p1_badge">4 группы</div>
                     <div class="program-image" style="background-image: url('https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=800&q=80');"></div>
                     <div class="program-body">
                         <span class="program-age" data-i18n="p1_age">3 — 4 года</span>
-                        <h3 data-i18n="p1_title">Трёхлетки</h3>
+                        <h3 data-i18n="p1_title">Младшая группа</h3>
                         <p data-i18n="p1_desc">Нежная адаптация к саду, сенсорное познание мира, первые слова и эмоции, развитие мелкой моторики и совместной игры.</p>
                         <ul class="program-features">
                             <li data-i18n="p1_f1">🧩 Сенсорное познание</li>
@@ -229,13 +234,13 @@
                     </div>
                 </div>
 
-                <!-- Четырёхлетки (4–5 лет) — 4 группы -->
+                <!-- Средняя группа (4–5 лет) — 4 группы -->
                 <div class="program-card">
                     <div class="program-badge" data-i18n="p2_badge">4 группы</div>
                     <div class="program-image" style="background-image: url('https://images.unsplash.com/photo-1587654780291-39c9404d746b?auto=format&fit=crop&w=800&q=80');"></div>
                     <div class="program-body">
                         <span class="program-age" data-i18n="p2_age">4 — 5 лет</span>
-                        <h3 data-i18n="p2_title">Четырёхлетки</h3>
+                        <h3 data-i18n="p2_title">Средняя группа</h3>
                         <p data-i18n="p2_desc">Первые шаги в логике и счёте, творческое рисование и лепка, музыкальный ритм, общение в малых командах и навыки наблюдения.</p>
                         <ul class="program-features">
                             <li data-i18n="p2_f1">🔢 Ранняя логика и счёт</li>
@@ -247,13 +252,13 @@
                     </div>
                 </div>
 
-                <!-- Пятилетки (5–6 лет) — 3 группы -->
+                <!-- Старшая группа (5–6 лет) — 3 группы -->
                 <div class="program-card">
                     <div class="program-badge" data-i18n="p3_badge">3 группы</div>
                     <div class="program-image" style="background-image: url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRNoHBP2asFJ1d1vK4SY6t-4vChA6dHJ4jwQ-5s9E9e3g&s=10');"></div>
                     <div class="program-body">
                         <span class="program-age" data-i18n="p3_age">5 — 6 лет</span>
-                        <h3 data-i18n="p3_title">Пятилетки</h3>
+                        <h3 data-i18n="p3_title">Старшая группа</h3>
                         <p data-i18n="p3_desc">Подготовка к грамоте и фонематический слух, основы математики, связная речь и рассказывание, самостоятельность и групповые проекты.</p>
                         <ul class="program-features">
                             <li data-i18n="p3_f1">📖 Предграмотность и фонематика</li>
@@ -265,13 +270,13 @@
                     </div>
                 </div>
 
-                <!-- Шестилетки (6–7 лет) — 3 группы -->
+                <!-- Выпускная группа (6–7 лет) — 3 группы -->
                 <div class="program-card">
                     <div class="program-badge" data-i18n="p4_badge">3 группы</div>
                     <div class="program-image" style="background-image: url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQxIXLaQ-_gRyQ3aaK8yphFiZLfTGZ0SC-p_nJ_dzzqkw&s=10');"></div>
                     <div class="program-body">
                         <span class="program-age" data-i18n="p4_age">6 — 7 лет</span>
-                        <h3 data-i18n="p4_title">Шестилетки</h3>
+                        <h3 data-i18n="p4_title">Выпускная группа</h3>
                         <p data-i18n="p4_desc">Комплексная подготовка к школе: чтение и письмо, логические задачи, концентрация и настойчивость, командная работа и самоорганизация.</p>
                         <ul class="program-features">
                             <li data-i18n="p4_f1">📚 Комплексная подготовка к школе</li>
@@ -285,6 +290,145 @@
             </div>
         </div>
     </section>
+
+    <div id="about-content" class="about-content" hidden>
+        <section id="methodology-section" class="methodology-section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag" data-i18n="methodology_tag">Наш подход</span>
+                    <h1 class="section-title" data-i18n="methodology_title">Методика обучения</h1>
+                    <p class="section-desc" data-i18n="methodology_subtitle">Развиваем любознательность, уверенность и самостоятельность каждого ребёнка.</p>
+                </div>
+                <div class="methodology-grid">
+                    <article class="methodology-card">
+                        <div class="value-icon">🧩</div>
+                        <h2 data-i18n="method_play_title">Обучение через игру</h2>
+                        <p data-i18n="method_play_desc">Игровые занятия и идеи Монтессори помогают ребёнку исследовать мир, развивать самостоятельность и уверенно осваивать новые навыки.</p>
+                    </article>
+                    <article class="methodology-card">
+                        <div class="value-icon">🗣️</div>
+                        <h2 data-i18n="method_speech_title">Речь и логика</h2>
+                        <p data-i18n="method_speech_desc">Развиваем речь, мышление и подготовку к школе, знакомя детей с основами узбекского, русского и английского языков.</p>
+                    </article>
+                    <article class="methodology-card">
+                        <div class="value-icon">🎨</div>
+                        <h2 data-i18n="method_creative_title">Творчество и сенсорное развитие</h2>
+                        <p data-i18n="method_creative_desc">Рисование, музыка, лепка и упражнения для мелкой моторики превращают обучение в увлекательный практический опыт.</p>
+                    </article>
+                    <article class="methodology-card">
+                        <div class="value-icon">💛</div>
+                        <h2 data-i18n="method_adaptation_title">Индивидуальная адаптация</h2>
+                        <p data-i18n="method_adaptation_desc">Помогаем каждому ребёнку освоиться в своём темпе, уделяя внимание эмоциональному комфорту и психологической поддержке.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section id="traditional-values-section" class="values-section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag" data-i18n="values_tag">Наши традиции</span>
+                    <h2 class="section-title" data-i18n="values_title">Традиционные ценности</h2>
+                    <p class="section-desc" data-i18n="values_subtitle">Знакомим детей с культурой, традициями и добрыми обычаями Узбекистана.</p>
+                </div>
+                <div class="values-grid">
+                    <article class="value-card">
+                        <div class="heritage-photo-box">
+                            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/%C3%96ZBEK%C4%B0STAN_HALK_DANSLARI_LAZG%C4%B0.jpg?width=1200" data-fallback="https://commons.wikimedia.org/wiki/Special:FilePath/Dance_in_Uzbekistan.jpg?width=1200" alt="Узбекские народные танцы: Лазги" data-i18n-attr="alt:value_dance_alt" loading="lazy">
+                        </div>
+                        <div class="heritage-text-box">
+                            <h3 data-i18n="value_dance_title">Узбекские народные танцы</h3>
+                            <p data-i18n="value_dance_desc">Знакомим детей с яркими узбекскими народными танцами — зажигательной хорезмской «Лязги», «Андижанской полькой» и лирическим «Тановаром». Танцевальные занятия развивают у малышей чувство ритма, грацию и искреннюю любовь к национальному искусству.</p>
+                        </div>
+                    </article>
+                    <article class="value-card">
+                        <div class="heritage-photo-box">
+                            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Children_dancing_(Nowruz_Samarkand).jpg?width=1200" data-fallback="https://commons.wikimedia.org/wiki/Special:FilePath/Boys_in_Samarkand,_Uzbekistan.jpg?width=1200" alt="Узбекские традиционные подвижные игры" data-i18n-attr="alt:value_games_alt" loading="lazy">
+                        </div>
+                        <div class="heritage-text-box">
+                            <h3 data-i18n="value_games_title">Узбекские традиционные подвижные игры</h3>
+                            <p data-i18n="value_games_desc">На прогулках дети с радостью играют в народные подвижные игры: «Oq terakmi, kök terak» («Белый тополь, зелёный тополь»), «Beş toş» (пять камешков), «Çillak» и «Quvlaşmaçoq». Такие игры укрепляют здоровье, развивают ловкость и учат дружной командной поддержке.</p>
+                        </div>
+                    </article>
+                    <article class="value-card">
+                        <div class="heritage-photo-box">
+                            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/National_doll_of_Uzbek_people.jpg?width=1200" data-fallback="https://commons.wikimedia.org/wiki/Special:FilePath/Wooden_lavh.jpg?width=1200" alt="Узбекское народное творчество и сказки" data-i18n-attr="alt:value_oral_alt" loading="lazy">
+                        </div>
+                        <div class="heritage-text-box">
+                            <h3 data-i18n="value_oral_title">Устное народное творчество и сказки</h3>
+                            <p data-i18n="value_oral_desc">Каждый день мы читаем добрые узбекские народные сказки — «Зумрад и Киммат», «Ур токмок» — и разбираем мудрые народные пословицы. Дети слушают традиционные колыбельные «Алла» и сами участвуют в небольших кукольных постановках.</p>
+                        </div>
+                    </article>
+                    <article class="value-card">
+                        <div class="heritage-photo-box">
+                            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Rishton_Ceramics_ac_(1).jpg?width=1200" data-fallback="https://commons.wikimedia.org/wiki/Special:FilePath/Sumalak_(Samarkand).jpg?width=1200" alt="Национальные праздники и ремёсла Узбекистана" data-i18n-attr="alt:value_crafts_alt" loading="lazy">
+                        </div>
+                        <div class="heritage-text-box">
+                            <h3 data-i18n="value_crafts_title">Национальные праздники и ремёсла</h3>
+                            <p data-i18n="value_crafts_desc">Вместе отмечаем светлый праздник Навруз, знакомимся с традициями гостеприимства и бережного отношения к хлебу. На творческих занятиях ребята лепят из глины по мотивам риштанской керамики и рисуют узоры национальной тюбетейки (доппи) и сюзане.</p>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section id="heritage-section" class="heritage-section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag" data-i18n="heritage_tag">Гордость и наследие</span>
+                    <h2 class="section-title" data-i18n="heritage_title">Учим ценить нашу историю и великих предков</h2>
+                    <p class="section-desc" data-i18n="heritage_subtitle">В доступной и увлекательной форме знакомим детей с выдающимися личностями Узбекистана, воспитывая любовь к Родине, тягу к знаниям и уважение к культурному наследию.</p>
+                </div>
+                <div class="heritage-grid">
+                    <article class="heritage-card">
+                        <div class="heritage-photo-box">
+                            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/%D0%A2%D0%B0%D1%88%D0%BA%D0%B5%D0%BD%D1%82%2C_%D1%81%D0%BA%D0%B2%D0%B5%D1%80_%D0%90%D0%BC%D0%B8%D1%80%D0%B0_%D0%A2%D0%B5%D0%BC%D1%83%D1%80%D0%B0_01.jpg?width=1200" data-fallback="https://commons.wikimedia.org/wiki/Special:FilePath/Amir_Timur_statue_in_Tashkent.jpg?width=1200" alt="Памятник Амиру Темуру" data-i18n-attr="alt:heritage_temur_alt" loading="lazy">
+                        </div>
+                        <div class="heritage-text-box">
+                            <h3 data-i18n="heritage_temur_title">Амир Темур</h3>
+                            <p data-i18n="heritage_temur_desc">Великий государственный деятель и созидатель, прославивший нашу землю на весь мир. На его примере мы рассказываем детям о справедливости, силе духа, смелости и любви к родной стране.</p>
+                        </div>
+                    </article>
+                    <article class="heritage-card">
+                        <div class="heritage-photo-box">
+                            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Alisher_Navoiy_Monument,_Alisher_Navoiy_Park,_Tashkent_2026_01.jpg?width=1200" data-fallback="https://commons.wikimedia.org/wiki/Special:FilePath/Alisher_Navoi_Monument_in_Tashkent.jpg?width=1200" alt="Памятник Алишеру Навои" data-i18n-attr="alt:heritage_navoi_alt" loading="lazy">
+                        </div>
+                        <div class="heritage-text-box">
+                            <h3 data-i18n="heritage_navoi_title">Алишер Навои</h3>
+                            <p data-i18n="heritage_navoi_desc">Великий поэт, мыслитель и гуманист, воспевавший доброту, дружбу и красоту родного слова. Знакомим малышей с его мудрыми притчами, которые учат вежливости, честности и уважению к людям.</p>
+                        </div>
+                    </article>
+                    <article class="heritage-card">
+                        <div class="heritage-photo-box heritage-photo-box--tall">
+                            <img class="heritage-portrait" src="https://commons.wikimedia.org/wiki/Special:FilePath/Mu%E1%B8%A5ammad_ibn_M%C5%ABs%C4%81_al-Khw%C4%81rizm%C4%AB.png" data-fallback="https://commons.wikimedia.org/wiki/Special:FilePath/Muhammad_ibn_Musa_al-Khwarizmi.jpg?width=1200" alt="Памятник Аль-Хорезми" data-i18n-attr="alt:heritage_khwarizmi_alt" loading="lazy">
+                        </div>
+                        <div class="heritage-text-box">
+                            <h3 data-i18n="heritage_khwarizmi_title">Аль-Хорезми</h3>
+                            <p data-i18n="heritage_khwarizmi_desc">Великий учёный из Хорезма, подаривший миру основы алгебры и понятие «алгоритм». На увлекательных занятиях по логике и счёту мы рассказываем детям, как любовь к числам и порядок в мыслях помогают решать любые задачи.</p>
+                        </div>
+                    </article>
+                    <article class="heritage-card">
+                        <div class="heritage-photo-box">
+                            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Statue_of_Mirzo_Ulugbek.jpg?width=1200" data-fallback="https://commons.wikimedia.org/wiki/Special:FilePath/Museum_Ulugh_Beg_Observatory,_Samarkand_(Uzbekistan).jpg?width=1200" alt="Памятник Мирзо Улугбеку" data-i18n-attr="alt:heritage_ulugbek_alt" loading="lazy">
+                        </div>
+                        <div class="heritage-text-box">
+                            <h3 data-i18n="heritage_ulugbek_title">Мирзо Улугбек</h3>
+                            <p data-i18n="heritage_ulugbek_desc">Выдающийся учёный-астроном и просветитель, создавший знаменитую обсерваторию в Самарканде. Рассказы о его открытиях пробуждают у детей живой интерес к звёздному небу, математике и познанию мира.</p>
+                        </div>
+                    </article>
+                    <article class="heritage-card">
+                        <div class="heritage-photo-box">
+                            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Portrait_of_Avicenna;_anon.,_Wellcome_M0009341.jpg?width=1200" data-fallback="https://commons.wikimedia.org/wiki/Special:FilePath/Avicenna_statue_in_Bukhara.jpg?width=1200" alt="Портрет Абу Али ибн Сино" data-i18n-attr="alt:heritage_sino_alt" loading="lazy">
+                        </div>
+                        <div class="heritage-text-box">
+                            <h3 data-i18n="heritage_sino_title">Ибн Сино / Авиценна</h3>
+                            <p data-i18n="heritage_sino_desc">Великий врач, учёный и философ, чьи труды по медицине веками служили всему человечеству. Его наследие помогает нам прививать детям полезные привычки, заботу о здоровье, чистоте и природе.</p>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+    </div>
 
     <!-- ===== PHOTO GALLERY STRIP ===== -->
     <section class="gallery-strip">
@@ -464,6 +608,6 @@
         </div>
     </footer>
 
-    <script src="{% static 'js/landing.js' %}?v=landing-i18n-11"></script>
+    <script src="{% static 'js/landing.js' %}?v=landing-i18n-28"></script>
 </body>
 </html>
